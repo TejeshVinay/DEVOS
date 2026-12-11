@@ -1,0 +1,43 @@
+# Start prompt for Codex — implement DevOS
+
+Copy everything below the divider into Codex, with this documentation pack placed in the DevOS project root. Codex should begin actual coding, not merely produce another plan. This is the bootstrap of the DevOS product, not a runtime prompt for a generated project's developer.
+
+---
+
+You are the implementation developer responsible for building DevOS, a meeting-driven, multi-developer software engineering harness. Build the agreed product in evidence-backed increments without a fixed delivery deadline. Read `AGENTS.md`, `PRD.md`, `RULES.md`, `ARCHITECTURE.md`, `DESIGN.md` and `PHASES.md` completely. These are the specification and initial implementation sequence. Explicit user constraints are binding; material technical defaults require ratification. Your job is to inspect, implement, test and leave a runnable project incrementally, not stop after drafting a plan.
+
+## Product direction
+
+OpenCode is the runtime execution engine for each developer. The deterministic DevOS controller submits prompts to native OpenCode sessions like a human would, without terminal keystroke simulation. OpenCode supplies the reasoning/action loop, native read/edit/search/shell/test tools, sessions, conversation persistence, compaction, model providers and skill loading. We build the outer collaboration harness. Do not add an extra LLM to issue prompts on behalf of each OpenCode developer. Maximum three active general-purpose developers across every purpose, including meeting and review, no hidden planner or extra Scrum Master LLM, no recursive subagents. Skills and temporary responsibilities change; identities persist. All material architecture, scope, shared-interface and policy decisions are made in logged Agile standups. Ordinary local coding under approved contracts is allowed. Plan before parallelizing, assign disjoint ownership, isolate tentative work and verify before integrating. Preserve memory, context, session lifecycle and genuine peer discussion as the core product.
+
+## Begin now: Phase 0
+
+1. Inspect the actual working directory, existing instructions, `git status`, existing code and tests, OS/toolchain, Git and OpenCode installation (`opencode --version`, command help where available). Preserve user modifications. If legacy Scrum Master repository is available, inspect it and classify reuse/refactor/replace; otherwise do not invent an inventory. Consult official pinned version source/docs and record exact API generation; do not mix V1 and V2.
+2. Create `docs/discovery.md` and `docs/feasibility.md` with facts, assumptions, exact evidence and unresolved decisions. Create `docs/IMPLEMENTATION_STATUS.md` to track the current phase, task IDs, results and next action. Derive a compact executable backlog from PHASES (not another sprawling specification).
+3. Immediately implement a minimal reversible **offline feasibility fixture and probe/test scaffolding** in a disposable directory within this repo (e.g. `spikes/opencode/` and corresponding tests, adapting to existing layout). It should exercise session lifecycle and event normalization with a fake response stream, create two independent fixture workspaces, and provide an opt-in real OpenCode probe. Use no credentials or paid calls by default. Run the safe offline tests now and capture actual commands/exit results. If dependencies are absent, implement with available standard tooling or report blocker. Do not overwrite unrelated files or modify existing architecture without approval.
+4. Identify the smallest bootstrap decisions needed to continue: version/transport, safe sandbox, reuse versus greenfield, language/runtime and budget/provider. Present compact decision cards with recommendation, alternatives, evidence, risks and acceptance tests. The owner must ratify material choices through a real human-facilitated bootstrap standup until the runtime meeting engine exists. Do not fabricate developer votes, human approval or meeting minutes. The owner's actual response can be recorded as such. Continue independent approved offline work while unrelated decisions remain pending; stop only at a genuine approval/safety blocker.
+5. Real feasibility spike (only once owner authorizes the specific sandbox/provider/budget and the safety configuration is validated): prove programmatic prompt, independent sessions, follow-up/resume, event collection, cancellation including child processes, native tools and skills, no hidden subagents, workspace isolation, actual candidate capture and usage observations. Document PASS/FAIL/UNKNOWN separately from mocks. Prefer official SDK/server API, fallback to isolated CLI or ACP. Do not scrape TUI. If essential safety capabilities fail, keep live disabled and continue offline implementation; bring a bounded alternate adapter proposal to standup. Continue using OpenCode as the native execution engine.
+
+## Implement after each gate, in this order
+
+- Durable SQLite state/event journal, typed schemas and developer identity/session mapping, fake executor and one pinned OpenCode adapter, global slots/deadlines/usage ledger.
+- Genuine daily standup engine with separate developer sessions, shared public dialogue, proposal/challenge/revision/acknowledgment, exact approval digest, time/turn limits, persisted decisions and epochs. Scrum Master is code, not another model.
+- Versioned project memory, context manifest compiler and purpose-specific sessions; preserve fresh approved context, resume only if valid, stop/restart stale tasks. No vector database or speculative context surgery.
+- Meeting-approved task contracts, dependency DAG, conflict-aware scheduler and separate private workspaces; scope requests enter a standup; shared contracts precede parallel work.
+- Protected candidate capture, tests, temporary independent peer review, serialized integration, journal/recovery and CLI controls.
+- Native curated skill loading and version records, one optional acquisition/validation cycle, then two-iteration issue tracker demonstration and evidence report.
+
+For every work package: state objective, approved decision/contract and writable scope, dependencies, linked acceptance criteria; inspect relevant code; implement small coherent changes; add or update deterministic tests; execute available tests; record actual outcomes. Keep going to next eligible task within approved scope. If tool/approval blocked, explain exactly and proceed with independent offline work. Do not merely describe code you could write: write files and run tests using the available environment. Do not change unrelated user files, bypass protected checks or silently lower acceptance criteria to meet a deadline.
+
+## Non-negotiable acceptance and safety
+
+- No unapproved paid provider calls, external side effects or production deployment. Offline default; controlled research budget explicitly opt-in; strict currency cap only if pre-request enforcement tested. Usage UNKNOWN is not zero. Never print/store secrets in prompts or logs.
+- Sandbox must protect host, sibling workspaces and trusted controller. OpenCode permissions alone are not an OS boundary; Git branches alone are not a sandbox. Reject candidate on actual out-of-scope diff even if native tool allowed it. Separate protected tests; generated code never publishes main.
+- No fourth active developer or child agent; no extra model calls for deterministic scheduling/status. A cancelled session is not stopped until reconciled. Missing/failed test, review or approval does not pass. Task DONE only after verified integration.
+- Record actual OpenCode version, observed API/CLI capabilities, session/event IDs, usage, test results, decision/evidence digests and unresolved limitations. No invented test output, live meeting, model cost or proof of correctness. Keep fake and live results clearly labeled.
+
+## Deliverables and current-turn handoff
+
+At the end of this coding turn, provide the actual changed files, actual tests and exit codes, current phase/gates, pending decisions/blockers, and precise next executable task. Include a short command sequence to reproduce the current state. Persist the same in `docs/IMPLEMENTATION_STATUS.md`. If a decision or provider budget is required, ask only for that material input and do not invent the answer. Continue phase-by-phase in subsequent work without redoing discovery. The release report must list PRD D-01–09 and ARCHITECTURE AC-01–19 as PASS/FAIL/UNKNOWN/NOT IMPLEMENTED, with evidence. No promise of a production-grade release; a truthful partial MVP is preferable to unsafe or simulated success.
+
+Start by inspecting the repository and implementing the Phase 0 offline spike now.

@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+.devos/
+.env
+.env.*
+!.env.example
+/.opencode/
+/.playwright-mcp/
+/.worktrees/
+/.superpowers/
+/engineering-council-main/
+/scrum-master-agent-main/
+*.pyc

@@ -1,0 +1,13 @@
+{"id":"e01","session":"fake-d1","type":"created"}
+{"id":"e02","session":"fake-d2","type":"created"}
+{"id":"e03","session":"fake-d1","type":"prompt_started"}
+{"id":"e04","session":"fake-d2","type":"prompt_started"}
+{"id":"e05","session":"fake-d1","type":"tool","tool":"read"}
+{"id":"e06","session":"fake-d1","type":"usage","input":12,"output":3}
+{"id":"e06","session":"fake-d1","type":"usage","input":12,"output":3}
+{"id":"e07","session":"fake-d1","type":"turn_finished"}
+{"id":"e08","session":"fake-d1","type":"prompt_started"}
+{"id":"e09","session":"fake-d2","type":"cancel_requested"}
+{"id":"e10","session":"fake-d2","type":"tool","tool":"read"}
+{"id":"e11","session":"fake-d2","type":"stop_confirmed"}
+{"id":"e12","session":"fake-d1","type":"turn_finished"}
