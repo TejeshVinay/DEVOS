@@ -37,3 +37,20 @@ Fixture provider calls: 0. Synthetic events and token counts describe the test d
 | B0-06 · Review and demo | Carry forward the proposed non-author review for high-risk changes and use a small local issue tracker as the demo workload. | Earlier peer review for all candidates costs more turns. A smaller CLI issue tracker may be enough if the owner approves. No production review threshold, app interface or protected test authority is ratified yet. | Prove independent review of the actual diff and protected tests; demonstrate two verified iterations after a requirement change. |
 
 Owner input recorded for the bootstrap agenda: first-version TUI, legacy source supplied, and an existing configured OpenCode installation. The proposed runtime, reuse boundaries, transport and budget remain pending ratification. Record the actual decision with its date and proposal digest.
+# Session-first offline extension evidence
+
+The installed OpenCode executable reports **v2.1.4** and SHA-256 **B12B0613E9B4A491E5B12D90A5E9BBAE6D261FE9688C82BF73125A036963D399**. Only `--version` and local hashing were used for this inspection; neither proves native session or sandbox behavior.
+
+| Capability | Evidence | Status |
+|---|---|---|
+| Public context replay and selective freshness | `tests/test_context.py`, `tests/test_contracts.py` | PASS offline |
+| Global pool and compatible resource reservation | `tests/test_roster.py`, `tests/test_scheduler.py` against an explicitly shared owner database | PASS offline; live default not configured |
+| Ambiguous admission does not resend a prompt | `tests/test_executor.py` | PASS injected transport |
+| Native request/response binding | `tests/test_opencode_executor.py` | PASS schema fixture; live conformance UNKNOWN |
+| Separate worktrees and dirty resume | `tests/test_workspaces.py` | PASS local Git; security isolation UNKNOWN |
+| Two-cycle meeting/memory/Scrum path | `tests/test_cycle_pilot.py` | PASS scripted sessions; no live coding |
+| Combined-candidate failure blocks publication | `tests/test_integration.py` | PASS protected fixture callback |
+| TUI host plugin and composer ownership | Not exercised against installed runtime | UNKNOWN; Textual retained |
+| Read-only native meeting, worker sandbox and descendant stop | No new authorized live probe | UNKNOWN; unattended/native pool disabled |
+
+Earlier sections below describe historical probes. Do not infer that their scope covers new native orchestration. See `docs/DEMO_REPORT.md` for remaining release gates and the explicit no-direct-provider-fallback behavior.

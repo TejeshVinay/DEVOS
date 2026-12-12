@@ -65,7 +65,65 @@ class WorkspaceTests(unittest.IsolatedAsyncioTestCase):
             app.query_one('#worker-1', Button).press()
             await pilot.pause()
             self.assertEqual(app.selected_worker, 1)
-            self.assertTrue(app.query_one('#worker-2', Button).disabled)
+            self.assertFalse(app.query_one('#worker-2', Button).disabled)
+
+    async def test_footer_tabs_add_bench_and_preserve_private_drafts(self):
+        app = DevOSApp(self.path)
+        async with app.run_test(size=(80, 32)) as pilot:
+            composer = app.query_one('#prompt', Composer)
+            app.action_select_worker(1)
+            composer.load_text('D1 unfinished')
+            composer.move_cursor((0, 4))
+            app.action_select_worker(2)
+            self.assertEqual(composer.text, '')
+            composer.load_text('D2 inspection')
+            app.action_select_worker(1)
+            self.assertEqual(composer.text, 'D1 unfinished')
+            self.assertEqual(composer.cursor_location, (0, 4))
+            self.assertGreater(app.query_one('#worker-bar').region.y, composer.region.y)
+            app.query_one('#add-developer', Button).press()
+            await pilot.pause()
+            self.assertEqual(app.api.roster_state()[-1]['name'], 'D4')
+            self.assertEqual(app.api.roster_state()[-1]['state'], 'bench')
+            self.assertTrue(app.query('#worker-4'))
+        reopened = DevOSApp(self.path)
+        async with reopened.run_test(size=(60, 26)):
+            self.assertEqual(reopened.selected_worker, 1)
+            self.assertEqual(reopened.query_one('#prompt', Composer).text, 'D1 unfinished')
+
+    async def test_locked_preference_store_keeps_draft_in_memory(self):
+        app = DevOSApp(self.path)
+        async with app.run_test(size=(80,32)) as pilot:
+            with database(self.path) as db:
+                db.execute('BEGIN IMMEDIATE')
+                app.query_one('#prompt',Composer).load_text('Keep this draft')
+                await pilot.pause(0.1)
+                self.assertEqual(app.query_one('#prompt',Composer).text,'Keep this draft')
+                self.assertTrue(app.draft_persistence_error)
+            app._save_tab_draft()
+            self.assertFalse(app.draft_persistence_error)
+
+    async def test_async_dispatch_never_clears_or_restores_another_tabs_draft(self):
+        app = DevOSApp(self.path)
+        async with app.run_test(size=(80,32)):
+            composer = app.query_one('#prompt',Composer)
+            app.action_select_worker(1)
+            composer.load_text('Submitted D1 request')
+            app.capture_dispatch_draft('task01')
+            app.action_select_worker(2)
+            composer.load_text('Private D2 draft')
+            with database(self.path) as db:
+                db.execute('BEGIN IMMEDIATE')
+                app.assignment_started('task01')
+            self.assertEqual(composer.text,'Private D2 draft')
+            app.restore_failed_draft('task01')
+            self.assertEqual(composer.text,'Private D2 draft')
+            app.action_select_worker(1)
+            self.assertEqual(composer.text,'Submitted D1 request')
+            app.capture_dispatch_draft('task02')
+            composer.load_text('Newer D1 edit')
+            app.assignment_started('task02')
+            self.assertEqual(composer.text,'Newer D1 edit')
 
     async def test_direct_build_submits_blank_allowed_files(self):
         app = DevOSApp(self.path)

@@ -20,7 +20,7 @@ TURN_CAP = 1100
 SYNTHESIS_CAP = 4500
 RECON_FILE_BYTES = 6000
 RECON_TOTAL_BYTES = 24000
-LEASE_SECONDS = 90
+LEASE_SECONDS = 210  # longer than the adapter's bounded native wait
 RUNNABLE = ("DISCUSSING", "SYNTHESIZING")
 SCHEMA = """CREATE TABLE IF NOT EXISTS meeting (
     run TEXT PRIMARY KEY, state TEXT NOT NULL, data TEXT NOT NULL,
@@ -151,8 +151,12 @@ def _brief(db, run, references):
     return brief, prior_documents
 
 
-def _skills(brief):
-    root = (Path.home() / ".devos" / "skills").resolve()
+def _skills(brief, root=None):
+    # Never implicitly read private operator state. A trusted selector must
+    # explicitly supply its validated registry; absence is an empty selection.
+    if root is None:
+        return {seat:[] for seat in SEATS}
+    root = Path(root).resolve()
     words = set(brief["prompt"].lower().replace("-", " ").split())
     skills = {seat: [] for seat in SEATS}
     for path in sorted(root.glob("*.md")):
@@ -168,7 +172,7 @@ def _skills(brief):
     return skills
 
 
-def start(db, run_id, references=()):
+def start(db, run_id, references=(), *, skill_loader=None):
     db.executescript(SCHEMA)
     with db:
         db.execute("BEGIN IMMEDIATE")
@@ -188,7 +192,7 @@ def start(db, run_id, references=()):
             AND json_extract(payload, '$.run')=? ORDER BY seq DESC LIMIT 1""", (run_id,)).fetchone()
         saved_refs = json.loads(recon[0]).get("references", []) if recon else []
         brief, prior = _brief(db, run, (*saved_refs, *references))
-        data = {"brief": brief, "skills": _skills(brief), "cursor": 0, "proposal": None,
+        data = {"brief": brief, "skills": (skill_loader or _skills)(brief), "cursor": 0, "proposal": None,
                 "approvals": {}, "objections": {}, "turns": [], "decisions": [],
                 "question": None, "bundle": None, "verified_digest": None, "error": None,
                 "prior_documents": prior, "project": run["project"],
@@ -268,6 +272,13 @@ def _turn(data, speaker, response):
         raise ValueError("Invalid stance.")
     objections, resolves = response["blocking_objections"], response["resolves"]
     question, proposal, approval = (response[key] for key in ("human_question", "proposal", "approved_digest"))
+    question_options = []
+    if isinstance(question, dict):
+        if (set(question) != {'text','options'} or not isinstance(question['options'],list)
+                or not 1 <= len(question['options']) <= 5 or not _strings(question['options'])
+                or len(set(question['options'])) != len(question['options'])):
+            raise ValueError('Invalid human question options')
+        question_options, question = question['options'], question['text']
     if not _strings(objections) or not _strings(resolves):
         raise ValueError("Invalid objections.")
     if (stance == "ask_human" and not _strings([question])) or (stance != "ask_human" and question is not None):
@@ -321,7 +332,7 @@ def _turn(data, speaker, response):
         normalize = lambda value: " ".join(value.casefold().strip(" ?.!").split())
         if any(normalize(item["text"]) == normalize(question) for item in data["decisions"] if item.get("id")):
             return "DISCUSSING"
-        data["question"] = {"id": uuid4().hex, "text": question}
+        data["question"] = {"id": uuid4().hex, "text": question, "options":question_options}
         return "AWAITING_HUMAN"
     return "SYNTHESIZING" if len(data["approvals"]) == len(SEATS) else "DISCUSSING"
 
@@ -450,24 +461,29 @@ def advance(path, run, adapter, *, listening=lambda: True):
                 return
             if row["lease"] and row["lease_until"] > time.time():
                 return
-            if row["lease"]:
-                db.execute("UPDATE meeting_turn SET outcome='interrupted' WHERE id=?", (row["lease"],))
             data = json.loads(row["data"])
             synth = row["state"] == "SYNTHESIZING"
+            prior = db.execute('SELECT * FROM meeting_turn WHERE id=?',(row['lease'],)).fetchone() if row['lease'] else None
             remaining = BUDGET - row["used"]
+            if prior:
+                remaining += prior['reserved']  # same paid intent, not another reservation
             if remaining <= 0 or (not synth and data["cursor"] >= MAX_ROUNDS * len(SEATS)):
                 data["error"] = "Completion budget exhausted." if remaining <= 0 else "Meeting round limit reached without consensus."
                 save(db, run, "PAUSED_LIMIT", data)
                 event(db, run, "MEETING_LIMIT_REACHED", message=data["error"])
                 return
             speaker = "Synthesizer" if synth else SEATS[data["cursor"] % len(SEATS)]
-            cap = min(remaining, SYNTHESIS_CAP if synth else TURN_CAP)
-            lease = uuid4().hex
+            attempt = db.execute("SELECT count(*) FROM meeting_turn WHERE run=? AND cursor=? AND speaker=? AND outcome='failed'",
+                                 (run,data['cursor'],speaker)).fetchone()[0]
+            cap = prior['reserved'] if prior else min(remaining, SYNTHESIS_CAP if synth else TURN_CAP)
+            lease = prior['id'] if prior else uuid4().hex
             db.execute("UPDATE meeting SET lease=?, lease_until=?, used=used+? WHERE run=?",
-                       (lease, time.time() + LEASE_SECONDS, cap, run))
-            db.execute("INSERT INTO meeting_turn VALUES(?,?,?,?,?,NULL,NULL,'reserved')",
-                       (lease, run, speaker, data["cursor"], cap))
+                       (lease, time.time() + LEASE_SECONDS, 0 if prior else cap, run))
+            if not prior:
+                db.execute("INSERT INTO meeting_turn VALUES(?,?,?,?,?,NULL,NULL,'reserved')",
+                           (lease, run, speaker, data["cursor"], cap))
         context = _turn_context(data, speaker, synth)
+        context.update(run_id=run, ordinal=data['cursor'],attempt=attempt)
         instructions = TURN_INSTRUCTIONS
         if synth:
             instructions = {3: specification.INSTRUCTIONS, 2: TRACEABLE_SYNTHESIS}.get(
@@ -540,6 +556,11 @@ def answer(db, run, question, text):
         db.execute("BEGIN IMMEDIATE")
         row = get(db, run)
         data = json.loads(row["data"]) if row else {}
+        recorded = next((d for d in data.get('decisions',[]) if d.get('id') == question), None)
+        if recorded:
+            if recorded.get('answer') == text:
+                return
+            raise ValueError('That question is no longer pending; a different answer was recorded.')
         if not row or row["state"] != "AWAITING_HUMAN" or data["question"]["id"] != question:
             raise ValueError("That question is no longer pending.")
         question_record = data["question"]
@@ -575,6 +596,8 @@ def stop(db, run):
             if db.execute("SELECT 1 FROM project_run_task WHERE run=?", (run,)).fetchone():
                 raise ValueError("This meeting has already handed off to D1.")
         save(db, run, "ABORTED", json.loads(row["data"]))
+        from .memory import revoke_tasks
+        revoke_tasks(db,run,reason='Meeting aborted')
         event(db, run, "MEETING_ABORTED")
 
 

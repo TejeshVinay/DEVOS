@@ -1,5 +1,16 @@
 # DevOS implementation status
 
+## Session-first feature branch — verified offline increment
+
+The repository is now initialized at the DEVOS root (`72755ac` baseline); work is on `feature/session-first`. The previous no-repository observation below is historical.
+
+- Fresh post-review full-suite command: `.\.venv\Scripts\python.exe -B -m unittest discover -s tests -q` — **98 tests OK**, 52.652 seconds. Separate offline feasibility suite: **6 tests OK**, 1.810 seconds. Textual's asyncio debug mode emitted slow-task diagnostics; they are not live inference evidence.
+- TUI: under-composer developer strip, bench add action, independent persisted drafts/carets, inline suggested/custom human answers, run-specific progress and task/memory/sprint inspection commands. New identities are not silently launched.
+- Controller primitives: shared offline slot/resource owner; ambiguous-admission ledger; injected native-session API and meeting adapters; isolated session worktree provisioning; approved memory and context manifests; approved artifact-to-task context compilation; versioned Scrum records; combined-candidate evidence and CAS integration queue.
+- Two-cycle **scripted** pilot: `tests/test_cycle_pilot.py`; combined-incompatibility test: `tests/test_integration.py`. Neither is a live generated-project demonstration.
+- Fresh review fixed asynchronous cross-tab draft loss, native attempt/reply recovery, restart watermarks, same-transaction context revocation, missing decision constraints and historical-task misattribution. Focused regressions and the full suite are green. Default skills no longer scan private operator directories implicitly.
+- **Not complete:** authenticated daemon/IPC, verified containment, native UI capability probe, automatic live native-meeting selection, native skills, production parallel dispatch and review/integration wiring. Existing live execution is still serial D1. Unconfigured meetings fail closed (`NATIVE_MEETING_UNAVAILABLE`) rather than silently using the old HTTP provider. See `docs/SESSION_FIRST_PROGRESS.md` and `docs/DEMO_REPORT.md` for precise boundaries and remaining gates.
+
 ## Session-first TUI implementation baseline
 
 - P0 reference deliverable: `docs/reference/munder-difflin-architecture-review.md` records source-pinned routing, lifecycle, memory, UI adoption and verification limitations.

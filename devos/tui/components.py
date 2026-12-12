@@ -12,10 +12,15 @@ from ..controller import ControllerAPI
 
 
 COMMANDS = {
+    'progress': 'Show accepted scope, blockers and candidate reviews for a run',
     'help': 'Browse commands and keyboard shortcuts',
     'project': 'Open or edit project setup',
     'runs': 'Browse persisted run history',
-    'agent': 'Switch stream: /agent 0 or /agent 1',
+    'agent': 'Inspect a developer: /agent 0 (orchestrator), /agent 2 (D2), etc.',
+    'memory': 'Export approved project memory (no model call)',
+    'why': 'Show a planned task contract: /why TASK-001',
+    'backlog': 'Inspect ordered stories and their acceptance criteria',
+    'sprints': 'Inspect sprint goals, accepted scope and carryover',
     'context': 'Attach project-relative reference files',
     'new': 'Prepare a scoped development task',
     'diff': 'Inspect candidate changes',

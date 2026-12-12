@@ -6,7 +6,7 @@ from rich.markup import escape
 from textual import work
 from textual.app import App, ComposeResult
 from textual.binding import Binding
-from textual.containers import Horizontal, Vertical, VerticalScroll
+from textual.containers import Horizontal, HorizontalScroll, Vertical, VerticalScroll
 from textual.css.query import NoMatches
 from textual.screen import ModalScreen
 from textual.widgets import Button, Collapsible, Input, Static, TextArea
@@ -258,15 +258,16 @@ class DevOSApp(App):
         self.last_rendered = None
         self.restored_run = False
         self.selected_diff = None
+        self.worker_names = {0:'Orchestrator', 1:'D1', 2:'D2', 3:'D3'}
+        self.tab_drafts = {}
+        self.draft_persistence_error = False
+        self.dispatch_origins = {}
+        self.draft_versions = {}
 
     def compose(self) -> ComposeResult:
         yield Static(id="chrome-top")
         yield Static("Local Windows \u00b7 Non-isolated \u00b7 D1 / OpenCode", id="environment")
-        with Horizontal(id="worker-bar"):
-            yield Button("Orchestrator", id="worker-0", classes="selected")
-            yield Button("D1 \u00b7 IDLE", id="worker-1")
-            yield Button("D2 \u00b7 Unavailable", id="worker-2", disabled=True)
-            yield Button("D3 \u00b7 Unavailable", id="worker-3", disabled=True)
+        yield Static('', id='progress-line', markup=False)
         with Horizontal(id="stream-toolbar"):
             yield Static("RUN ACTIVITY", id="stream-heading")
             yield Button("Session", id="open-session")
@@ -286,6 +287,9 @@ class DevOSApp(App):
                     yield Button("Dismiss", id="dismiss-triage")
             with Vertical(id="meeting-card", classes="inline-card"):
                 yield Static(id="meeting-info", markup=False)
+                with Vertical(id='meeting-options'):
+                    for i in range(5):
+                        yield Button('',id=f'meeting-option-{i}')
                 with Horizontal(classes="card-actions"):
                     yield Button("Answer", id="meeting-answer", variant="primary")
                     yield Button("Resume", id="meeting-resume")
@@ -306,6 +310,12 @@ class DevOSApp(App):
         with Vertical(id="prompt-wrap"):
             yield Static("Describe a change \u00b7 / commands \u00b7 @file context", id="context-line", markup=False)
             yield Composer(id="prompt")
+            with HorizontalScroll(id="worker-bar"):
+                yield Button("Orchestrator", id="worker-0", classes="selected")
+                yield Button("D1 · IDLE", id="worker-1")
+                yield Button("D2 · NO SESSION", id="worker-2")
+                yield Button("D3 · NO SESSION", id="worker-3")
+                yield Button('+', id='add-developer')
             yield Static("", id="suggestions", markup=False)
             yield Static(
                 "Enter Send \u00b7 Alt+Enter New line \u00b7 Ctrl+K Commands \u00b7 Ctrl+H Runs \u00b7 Ctrl+X Stop",
@@ -314,9 +324,40 @@ class DevOSApp(App):
 
     def on_mount(self):
         self.action_reload()
+        state = self.api.terminal_state()
+        if state['drafts']:
+            self.tab_drafts = state['drafts']
+            self.selected_worker = next((key for key, name in self.worker_names.items()
+                                         if name == state['selected']), 0)
+            self._restore_tab_draft()
         self.set_interval(0.5, self.action_reload)
         if not self.path.exists():
             self.action_project()
+
+    def _save_tab_draft(self):
+        composer = self.query_one('#prompt', Composer)
+        name = self.worker_names[self.selected_worker]
+        value = dict(text=composer.text, cursor=list(composer.cursor_location))
+        if self.tab_drafts.get(name,{}).get('text') != value['text']:
+            self.draft_versions[name] = self.draft_versions.get(name,0)+1
+        self.tab_drafts[name] = value
+        if self.path.exists():
+            try:
+                self.api.save_terminal_state(name, value['text'], value['cursor'])
+                self.draft_persistence_error = False
+            except (StorageError,OSError,ValueError):
+                self.draft_persistence_error = True
+
+    def _restore_tab_draft(self):
+        composer = self.query_one('#prompt', Composer)
+        value = self.tab_drafts.get(self.worker_names[self.selected_worker], {})
+        composer.load_text(value.get('text', ''))
+        composer.move_cursor(tuple(value.get('cursor', (0,0))))
+        composer.focus()
+
+    def on_unmount(self):
+        if self.query('#prompt'):
+            self._save_tab_draft()
 
     def on_resize(self, event):
         self.screen.set_class(event.size.width < 90, 'narrow')
@@ -350,8 +391,10 @@ class DevOSApp(App):
         self.query_one('#prompt', Composer).focus()
 
     def on_text_area_changed(self, event: TextArea.Changed):
-        if event.text_area.id == 'prompt':
+        if event.text_area.id == 'prompt' and self.query('#prompt'):
             text = event.text_area.text
+            if self.path.exists():
+                self._save_tab_draft()
             matches = [f'/{name} — {detail}' for name, detail in COMMANDS.items()
                        if name.startswith(text[1:])] if text.startswith('/') and not any(c.isspace() for c in text) else []
             self.query_one('#suggestions', Static).update('\n'.join(matches[:3]))
@@ -440,6 +483,7 @@ class DevOSApp(App):
             if text:
                 self.dispatching = True
                 self.query_one('#triage-card').remove_class('visible')
+                self.capture_dispatch_draft(task)
                 self.launch_assignment(run['folder'], task, text)
         self.push_screen(AssignmentScreen(task, self.pending_description, run['files'], run), submitted)
 
@@ -518,6 +562,7 @@ class DevOSApp(App):
     def start_verified_d1(self, handoff):
         if not self.dispatching:
             self.dispatching = True
+            self.capture_dispatch_draft(handoff[1])
             self.launch_assignment(*handoff)
 
     def render_meeting(self, current_run):
@@ -541,6 +586,14 @@ class DevOSApp(App):
                 lines.append("Rejected: " + ", ".join(decision["rejected_alternatives"]))
         if state["question"]:
             lines.append(state["question"]["text"])
+        options = (state.get('question') or {}).get('options',[])
+        for i in range(5):
+            button = self.query_one(f'#meeting-option-{i}',Button)
+            button.display = phase == 'AWAITING_HUMAN' and i < len(options)
+            if i < len(options):
+                button.label = options[i]
+                button.tooltip = state['question']['id']
+        self.query_one('#meeting-answer',Button).label = 'Write my own answer' if options else 'Answer'
         if state["error"]:
             lines.append(state["error"])
         if phase == "PAUSED_LIMIT":
@@ -584,20 +637,55 @@ class DevOSApp(App):
                 return
         except (ControllerError, StorageError, ValueError, OSError) as exc:
             self.call_from_thread(self._add_notice, f"[#f85149]! Dispatch failed: {escape(str(exc))}[/]")
-            self.call_from_thread(self.restore_failed_draft)
+            self.call_from_thread(self.restore_failed_draft, task)
         self.dispatching = False
         self.call_from_thread(self.action_reload)
 
-    def restore_failed_draft(self):
-        composer = self.query_one('#prompt', Composer)
-        if not composer.text.strip():
-            composer.load_text(self.pending_description)
+    def capture_dispatch_draft(self, task):
+        self._save_tab_draft()
+        name = self.worker_names[self.selected_worker]
+        self.dispatch_origins[task] = dict(name=name, submitted=dict(self.tab_drafts[name]),
+                                           version=self.draft_versions.get(name,0), cleared=False)
+
+    def _dispatch_draft(self, task, *, failed=False):
+        origin = self.dispatch_origins.get(task)
+        if origin is None:
+            return
+        name = origin['name']
+        selected = self.worker_names[self.selected_worker] == name
+        if selected:
+            self._save_tab_draft()
+        current = self.tab_drafts.get(name, {})
+        if failed:
+            if (not origin['cleared'] or current.get('text') or
+                    self.draft_versions.get(name,0) != origin['cleared_version']):
+                return
+            value = origin['submitted']
+        else:
+            if current != origin['submitted'] or self.draft_versions.get(name,0) != origin['version']:
+                return  # the operator already revised the submitted draft
+            value = dict(text='',cursor=[0,0])
+            origin['cleared'] = True
+            origin['cleared_version'] = self.draft_versions.get(name,0)+1
+        self.draft_versions[name] = self.draft_versions.get(name,0)+1
+        self.tab_drafts[name] = dict(value)
+        if self.path.exists():
+            try:
+                self.api.save_terminal_state(name,value['text'],value['cursor'],focus=False)
+                self.draft_persistence_error = False
+            except (StorageError,OSError,ValueError):
+                self.draft_persistence_error = True
+        if selected:
+            self._restore_tab_draft()
+
+    def restore_failed_draft(self, task):
+        self._dispatch_draft(task,failed=True)
 
     def assignment_started(self, task):
         self.selected_task = task
         self.pending_run = None
         self.context_files = []
-        self.query_one('#prompt', Composer).clear()
+        self._dispatch_draft(task)
         self.query_one('#context-line', Static).update('Describe a change · / commands · @file context')
         self._add_notice(f"[#58a6ff]Dispatched {escape(task)} → D1[/]")
 
@@ -627,11 +715,41 @@ class DevOSApp(App):
                 self._add_notice("[#8b949e]Usage: type your task directly or /task <description>[/]")
         elif cmd == 'runs':
             self.action_history()
+        elif cmd == 'progress':
+            try:
+                runs = self.api.run_history()
+                if not runs:
+                    self._add_notice('No project runs yet.')
+                    return
+                report = self.api.progress(prompt.text or runs[-1]['id'])
+                total = report['scope'] if report['scope'] is not None else 'scope not set'
+                self._add_notice(f"{escape(report['goal'])} · accepted {report['accepted']}/{total}"
+                                 f" · {len(report['blocked'])} blocked · {len(report['candidates'])} awaiting review")
+            except (ControllerError, StorageError, ValueError, OSError) as exc:
+                self._add_notice(escape(str(exc)))
         elif cmd == 'agent':
-            if prompt.text in ('0', '1', '2', '3'):
+            if prompt.text.isdigit() and int(prompt.text) in self.worker_names:
                 self.action_select_worker(int(prompt.text))
             else:
-                self._add_notice('Use /agent 0 for Orchestrator or /agent 1 for D1.')
+                self._add_notice('Use /agent 0 for Orchestrator or an existing developer number.')
+        elif cmd in ('memory','why','backlog','sprints'):
+            try:
+                if cmd == 'memory':
+                    self._add_notice(escape(str(self.api.export_project_memory())))
+                elif cmd in ('backlog','sprints'):
+                    records = self.api.agile_state()['stories' if cmd=='backlog' else 'sprints']
+                    self._add_notice(escape(json.dumps(records,ensure_ascii=False,indent=2)) if records else 'No '+cmd+' recorded.')
+                else:
+                    runs = self.api.run_history()
+                    if not runs:
+                        raise ValueError('No planned run')
+                    plan = self.api.task_plan(runs[-1]['id'])
+                    task = next((t for t in plan['tasks'] if t['task_id']==prompt.text),None)
+                    if task is None:
+                        raise ValueError('Unknown planned task; use /why TASK-001')
+                    self._add_notice(escape(json.dumps(dict(task,artifact_digest=plan['bundle_digest'],base=plan['base']),indent=2)))
+            except (ControllerError,StorageError,ValueError,OSError) as exc:
+                self._add_notice(escape(str(exc)))
         elif cmd == 'context':
             self.push_screen(ContextScreen(self.context_files), self.save_context)
         elif cmd == 'refresh':
@@ -710,7 +828,23 @@ class DevOSApp(App):
     def on_button_pressed(self, event: Button.Pressed):
         bid = event.button.id
         if bid and bid.startswith('worker-'):
-            self.action_select_worker(int(bid[-1]))
+            self.action_select_worker(int(bid.split('-')[1]))
+        elif bid and bid.startswith('meeting-option-'):
+            index = int(bid.rsplit('-',1)[1])
+            state = self.api.meeting_state(self.meeting_run)
+            question = state and state.get('question')
+            if question and question['id'] == event.button.tooltip:
+                self.submit_meeting_action(self.api.answer_meeting,self.meeting_run,
+                                           question['id'],question['options'][index])
+        elif bid == 'add-developer':
+            try:
+                existing = {row['name'] for row in self.api.roster_state()}
+                number = next(n for n in range(4,10000) if f'D{n}' not in existing)
+                self.api.add_developer(f'D{number}')
+                self._add_notice(f'D{number} added to bench · no native session started.')
+                self.action_reload()
+            except (ValueError, OSError, StorageError) as exc:
+                self._add_notice(escape(str(exc)))
         elif bid == 'run-history':
             self.action_history()
         elif bid == 'jump-latest':
@@ -761,11 +895,15 @@ class DevOSApp(App):
             self._add_notice(f"[#f85149]! {escape(str(exc))}[/]")
 
     def action_select_worker(self, worker: int):
-        if worker not in (0, 1):
-            self._add_notice('[#8b949e]D2 and D3 are unavailable in the current execution backend.[/]')
+        if worker not in self.worker_names:
             return
         if not isinstance(self.screen, ModalScreen):
+            self._save_tab_draft()
             self.selected_worker = worker
+            if worker > 1:
+                self.selected_task = None
+            self._restore_tab_draft()
+            self._save_tab_draft()
             self.action_reload()
 
     def action_open_diff(self):
@@ -853,7 +991,9 @@ class DevOSApp(App):
             latest = runs[-1]
             if latest['state'] != 'Accepted':
                 summaries += [f"\n[bold]You · Run #{latest['number']}[/]\n{escape(latest['request'])}\n"]
-        activity = self.api.task_activity(self.selected_task) if self.selected_task not in accepted else []
+        if self.selected_worker > 1:
+            summaries = [f'{self.worker_names[self.selected_worker]} · No native session bound. Live execution currently supports D1 only.']
+        activity = self.api.task_activity(self.selected_task) if self.selected_worker <= 1 and self.selected_task not in accepted else []
         self.stream_blocks = summaries + self.journal_blocks[-200:]
         if report.get('delivery'):
             self.stream_blocks += ['\n[bold]Offline delivery history[/]']
@@ -876,7 +1016,7 @@ class DevOSApp(App):
 
         if t == "TOOL_OBSERVED":
             return f"  [#8b949e]▸ {detail or label}[/]"
-        if t in ("INTEGRATION_PUBLISHED", "CANDIDATE_SUBMITTED"):
+        if t == "INTEGRATION_PUBLISHED":
             return f"[#3fb950]✓ {label}[/]  [#8b949e]{detail}[/]"
         if t in ("PERMISSION_REQUESTED", "TASK_BLOCKED", "CANCEL_UNCONFIRMED"):
             return f"[#d29922]! {label}[/]  {detail}"
@@ -899,13 +1039,21 @@ class DevOSApp(App):
             report, setup = self.api.dashboard_state()
             snap = self.api.snapshot()
             tasks = report["local_tasks"]
-            if tasks and (self.selected_task not in {t["id"] for t in tasks} or tasks[-1]["state"] != "Accepted"):
+            if self.selected_worker <= 1 and tasks and (self.selected_task not in {t["id"] for t in tasks} or tasks[-1]["state"] != "Accepted"):
                 self.selected_task = tasks[-1]["id"]
 
             proj_name = Path(setup[0]).name if setup else (Path(tasks[-1]["project"]).name if tasks else "unnamed")
             active_task = next((t for t in tasks if t["id"] == self.selected_task), None)
             runs = self.api.run_history()
             current_run = runs[-1] if runs else None
+            if current_run:
+                progress = self.api.progress(current_run['id'])
+                scope = progress['scope'] if progress['scope'] is not None else '?'
+                self.query_one('#progress-line', Static).update(
+                    f"Accepted tasks {progress['accepted']}/{scope} · {len(progress['blocked'])} blocked · "
+                    f"{len(progress['candidates'])} awaiting review")
+            else:
+                self.query_one('#progress-line', Static).update('No run · scope not set')
             self.render_meeting(current_run)
             if not self.restored_run:
                 self.restored_run = True
@@ -929,14 +1077,21 @@ class DevOSApp(App):
                 f"{run_label} · {escape(current_run['state'] if current_run else snap.phase.title())}{sha_str} · usage [{usage_color}]{escape(str(snap.usage))}[/]"
             )
 
-            for idx in range(4):
+            for row in self.api.roster_state():
+                idx = int(row['name'][1:])
+                if idx not in self.worker_names:
+                    self.worker_names[idx] = row['name']
+                    self.query_one('#worker-bar').mount(Button(f"{row['name']} · {row['state'].upper()}", id=f'worker-{idx}'))
+            for idx in self.worker_names:
+                if not self.query(f'#worker-{idx}'):
+                    continue
                 button = self.query_one(f'#worker-{idx}', Button)
                 button.set_class(self.selected_worker == idx, 'selected')
-                if idx:
+                if idx == 1:
                     w = snap.workers[idx - 1]
                     button.label = f"{w['id']} \u00b7 {w['state']}"
             self.query_one('#stream-heading', Static).update(
-                'ORCHESTRATOR \u00b7 RUN ACTIVITY' if self.selected_worker == 0 else f"D1 \u00b7 {self.selected_task or 'No assigned task'}")
+                'ORCHESTRATOR · RUN ACTIVITY' if self.selected_worker == 0 else f"{self.worker_names[self.selected_worker]} · {self.selected_task or 'No assigned task'}")
             session_button = self.query_one('#open-session', Button)
             session_button.disabled = not bool(active_task and active_task.get('session')) or bool(
                 active_task and active_task.get('workspace_scope'))

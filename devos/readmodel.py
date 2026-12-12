@@ -41,6 +41,34 @@ class ReadModelBusy(RuntimeError):
     pass
 
 
+def run_progress(db, run_id):
+    """Build one run's projection inside the caller's snapshot transaction."""
+    from . import meeting, planner
+    row = db.execute('SELECT project, request FROM project_run WHERE id=?', (run_id,)).fetchone()
+    if row is None:
+        raise ValueError('Unknown run')
+    plan = planner.project(db, run_id)
+    states, candidates = {}, {}
+    if plan is not None:
+        states = {task['task_id']:task['state'] for task in plan['tasks']}
+        for key, entry in plan['assignments'].items():
+            if entry['state'] == 'Awaiting review':
+                candidates[key] = entry['candidate']
+    elif db.execute("SELECT 1 FROM sqlite_master WHERE name='local_task'").fetchone():
+        for entry in db.execute('SELECT id, contract, candidate, state FROM local_task WHERE project=?', (row['project'],)):
+            if local_run.contract(entry['contract']).get('run') == run_id:
+                states[entry['id']] = entry['state']
+                if entry['state'] == 'Awaiting review':
+                    candidates[entry['id']] = entry['candidate']
+    planning = meeting.get(db, run_id)
+    return dict(version=1, run_id=run_id, project=row['project'], goal=row['request'],
+                scope=len(states) if states or plan is not None else None,
+                accepted=sum(s in ('Accepted', 'COMPLETED') for s in states.values()),
+                blocked=[k for k,v in states.items() if v in ('BLOCKED','Blocked','FAILED')],
+                candidates=candidates, tasks=states, meeting_state=planning['state'] if planning else None,
+                artifact_digest=plan['bundle_digest'] if plan else None, cursor=journal.latest_seq(db))
+
+
 def build_snapshot(path):
     from .__main__ import doctor
 
@@ -51,7 +79,7 @@ def build_snapshot(path):
         try:
             with database(path) as db, db:
                 db.execute("BEGIN")
-                settings = dict(db.execute("SELECT key,value FROM project_setting"))
+                settings = dict(db.execute("SELECT key,value FROM project_setting WHERE key!='terminal_state'"))
                 project = {key: settings[key] for key in ("folder", "description") if key in settings}
                 if not project and db.execute(
                     "SELECT 1 FROM sqlite_master WHERE name='project_brief'"

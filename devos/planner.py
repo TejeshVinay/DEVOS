@@ -153,5 +153,7 @@ def set_command(db, run, bundle, identity, task_id, criterion_id, argv):
     tasks = [{key: value for key, value in item.items() if key not in {"state", "local_id"}}
              for item in plan["tasks"]]
     db.execute("UPDATE task_plan SET tasks=? WHERE run=?", (json.dumps(tasks), run))
+    from .memory import revoke_tasks
+    revoke_tasks(db,run,task=task_id,reason='Approved acceptance check changed')
     journal.append(db, actor_kind="operator", actor_id="human", type="TASK_CHECK_APPROVED",
                    payload={"run": run, "planned_task": task_id, "criterion": criterion_id})

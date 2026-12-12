@@ -11,7 +11,6 @@ import time
 from uuid import uuid4
 
 from . import delivery, journal, local_run, meeting, permissions, planner
-from .meeting_llm import HTTPAdapter
 from .store import database, status
 
 
@@ -26,9 +25,53 @@ class BlockedError(ControllerError):
 
 
 class ControllerAPI:
-    def __init__(self, db_path: Path, meeting_adapter=None):
+    def __init__(self, db_path: Path, meeting_adapter=None, *, owner_db=None, skill_loader=None):
         self.db_path = db_path
         self.meeting_adapter = meeting_adapter
+        self.skill_loader = skill_loader
+        # Offline UI metadata is local; a live service must pass its single shared
+        # owner DB explicitly before admitting work across project databases.
+        self.owner_db = owner_db or db_path.with_suffix('.roster.sqlite')
+
+    def _roster(self):
+        from .roster import Roster
+        return Roster(self.owner_db)
+
+    def roster_state(self):
+        return self._roster().identities(str(self.db_path.resolve()))
+
+    def add_developer(self, name):
+        if not re.fullmatch(r'D[1-9][0-9]{0,3}', name):
+            raise ValueError('Use a developer name such as D4 (D1–D9999)')
+        return self._roster().add(str(self.db_path.resolve()), name)
+
+    def set_developer_available(self, name, available):
+        registry = self._roster()
+        action = registry.activate if available else registry.drain
+        return action(str(self.db_path.resolve()), name)
+
+    def terminal_state(self):
+        if not self.db_path.exists():
+            return {'selected':'Orchestrator', 'drafts':{}}
+        with database(self.db_path) as db:
+            row = db.execute("SELECT value FROM project_setting WHERE key='terminal_state'").fetchone()
+            return json.loads(row[0]) if row else {'selected':'Orchestrator', 'drafts':{}}
+
+    def save_terminal_state(self, selected, text, cursor, *, focus=True):
+        if selected not in {'Orchestrator', *(row['name'] for row in self.roster_state())}:
+            raise ValueError('Unknown developer')
+        if not isinstance(text, str) or len(text) > 100000 or len(cursor) != 2 or any(type(n) is not int or n < 0 for n in cursor):
+            raise ValueError('Invalid terminal draft')
+        with database(self.db_path) as db, db:
+            db.execute('PRAGMA busy_timeout=50')  # preferences must never stall the composer
+            db.execute('BEGIN IMMEDIATE')
+            row = db.execute("SELECT value FROM project_setting WHERE key='terminal_state'").fetchone()
+            state = json.loads(row[0]) if row else {'drafts':{}}
+            if focus or 'selected' not in state:
+                state['selected'] = selected
+            state['drafts'][selected] = {'text':text, 'cursor':list(cursor)}
+            db.execute("INSERT INTO project_setting VALUES('terminal_state',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                       (json.dumps(state),))
 
     def dashboard_state(self):
         with database(self.db_path) as db:
@@ -108,6 +151,12 @@ class ControllerAPI:
 
     def snapshot_dict(self):
         return self.snapshot().to_dict()
+
+    def progress(self, run_id):
+        from .readmodel import run_progress
+        with database(self.db_path) as db:
+            db.execute('BEGIN')
+            return run_progress(db, run_id)
 
     def plan_run(self, description, references=()):
         if not description.strip():
@@ -221,11 +270,13 @@ class ControllerAPI:
 
     def start_meeting(self, run, references=()):
         with database(self.db_path) as db:
-            meeting.start(db, run, references)
+            meeting.start(db, run, references,skill_loader=self.skill_loader)
 
     def advance_meeting(self, run, *, listening=lambda: True):
-        adapter = self.meeting_adapter if self.meeting_adapter is not None else HTTPAdapter.from_env()
-        meeting.advance(self.db_path, run, adapter, listening=listening)
+        if self.meeting_adapter is None:
+            raise BlockedError('NATIVE_MEETING_UNAVAILABLE',
+                               'Configure supervised native meeting sessions first; direct-provider fallback is disabled.')
+        meeting.advance(self.db_path, run, self.meeting_adapter, listening=listening)
 
     def meeting_state(self, run):
         with database(self.db_path) as db:
@@ -289,6 +340,97 @@ class ControllerAPI:
         if not state or state["state"] != "VERIFIED" or state["bundle_digest"] != state["verified_digest"]:
             raise ValueError("Verify the current artifact bundle before inspecting its task plan.")
         return state["task_plan"]
+
+    def task_context(self, run, task_id, invocation, *, budget_bytes=32000):
+        """Compile a public, version-pinned handoff; never run a model for this."""
+        from contextlib import closing
+        from dataclasses import asdict
+        from .context import compile_context
+        from .memory import MemoryStore
+        state = self.meeting_state(run)
+        if not state or state['state'] != 'VERIFIED' or state['verified_digest'] != state.get('bundle_digest'):
+            raise ValueError('Verify the current artifact bundle before compiling context')
+        plan = self.task_plan(run)
+        task = next((t for t in plan['tasks'] if t['task_id'] == task_id), None)
+        if task is None:
+            raise ValueError('Unknown planned task')
+        project = str(self.db_path.resolve())
+        with closing(MemoryStore(self.db_path)) as memory, memory.transaction():
+            def approved(kind, key, body, dependencies=()):
+                previous = memory.latest(project,kind,key)
+                if previous:
+                    row = memory.get(project,previous)
+                    if row['body'] == body and row['dependencies'] == sorted(dependencies):
+                        return previous
+                return memory.append(project,kind,key,body,author='controller',
+                                     source=f'verified-meeting:{run}:{state["verified_digest"]}',
+                                     status='approved',previous=previous,dependencies=dependencies)
+            artifact = approved('artifact',run,state['bundle'])
+            body = dict(scope=task['allowed_files'] or ['workspace-scoped'],
+                        acceptance=task['acceptance_criteria_ids'],
+                        acceptance_details=[r for r in state['bundle']['spec']['acceptance']
+                                            if r['id'] in task['acceptance_criteria_ids']],
+                        requirement_details=[r for r in state['bundle']['spec']['requirements']
+                                             if r['id'] in task['requirement_ids']],
+                        decision_details=state['decisions'],
+                        interface_details=[r for r in state['bundle']['spec']['components']
+                                           if r['requirement_ids'] and set(r['requirement_ids']) & set(task['requirement_ids'])],
+                        safety=['No peer communication outside meetings', 'Controller alone publishes reviewed ref',
+                                'Task and shared interface changes require meeting ratification'],
+                        base_sha=plan['base'], permissions=['read', 'scoped-edit-with-approval'],
+                        title=task['title'], description=task['description'], checks=task['checks'],
+                        depends_on=task['depends_on'], requirements=task['requirement_ids'])
+            contract = approved('task',f'{run}/{task_id}',body,[artifact])
+            pack = compile_context(memory,project,'implementation',contract,
+                                   invocation=invocation,budget_bytes=budget_bytes)
+            revision = memory.get(project,contract)['revision']
+            folder = self.db_path.resolve().parent/'contexts'/run/task_id/f'r{revision}'
+            folder.mkdir(parents=True,exist_ok=True)
+            (folder/(pack.digest + '.json')).write_text(pack.serialized,encoding='utf-8')
+            (folder/'task.md').write_text(
+                f'# {task_id} r{revision}: {task["title"]}\n\n{task["description"]}\n\n'
+                f'Context: `{pack.digest}`\nBase: `{plan["base"]}`\n\n'
+                + '\n'.join(f'- {r["id"]}: {r["description"]}' for r in body['acceptance_details'])+'\n',
+                encoding='utf-8')
+            return asdict(pack)
+
+    def export_project_memory(self):
+        from contextlib import closing
+        from .memory import MemoryStore
+        if not self.db_path.exists():
+            raise ValueError('Open a project before exporting memory')
+        with database(self.db_path) as db:
+            if not self.saved_project(db):
+                raise ValueError('Open a project before exporting memory')
+        with closing(MemoryStore(self.db_path)) as memory:
+            return memory.export_markdown(str(self.db_path.resolve()), self.db_path.resolve().parent/'memory')
+
+    def agile_state(self):
+        from .agile import AgileBoard
+        return AgileBoard(self.db_path).snapshot()
+
+    def add_story(self, key, title, acceptance, *, priority, task_ids=()):
+        from .agile import AgileBoard
+        return AgileBoard(self.db_path).add_story(key,title,acceptance,priority=priority,task_ids=task_ids)
+
+    def plan_sprint(self, key, goal, items, *, run, timebox_seconds):
+        from .agile import AgileBoard
+        state = self.meeting_state(run)
+        if not state or state['state'] != 'VERIFIED' or state['verified_digest'] != state.get('bundle_digest'):
+            raise ValueError('Sprint planning requires the current approved meeting artifacts')
+        return AgileBoard(self.db_path).plan(key,goal,items,
+                    decision=f'{run}:{state["verified_digest"]}',timebox_seconds=timebox_seconds)
+
+    def sprint_action(self, key, action, *, expected, **details):
+        from .agile import AgileBoard
+        board = AgileBoard(self.db_path)
+        if action not in ('start','review','close'):
+            raise ValueError('Unknown sprint action')
+        return getattr(board,action)(key,expected=expected,**details)
+
+    def record_retrospective(self, sprint, text, *, owner, followup, measure):
+        from .agile import AgileBoard
+        return AgileBoard(self.db_path).retro(sprint,text,owner=owner,followup=followup,measure=measure)
 
     def approve_plan_check(self, run, task_id, criterion_id, argv, expected):
         with database(self.db_path) as db, db:

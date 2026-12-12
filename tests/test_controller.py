@@ -104,7 +104,7 @@ class ControllerTests(unittest.IsolatedAsyncioTestCase):
             app.query_one("#prompt",Composer).value = "/refresh"
             await pilot.press("enter")
             self.assertIn("UNKNOWN", str(app.query_one("#chrome-top",Static).render()))
-            self.assertTrue(app.query_one("#worker-2",Button).disabled)
+            self.assertFalse(app.query_one("#worker-2",Button).disabled)
 
     async def test_assignment_requires_explicit_start_and_valid_paths(self):
         app = Dashboard(self.path)

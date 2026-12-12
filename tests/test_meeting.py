@@ -57,6 +57,39 @@ class MeetingTests(unittest.IsolatedAsyncioTestCase):
         api.advance_meeting(run)
         return api, run, adapter
 
+    def test_suggested_answers_allow_custom_text_and_idempotent_replies(self):
+        api = ControllerAPI(self.path, ScriptedAdapter([
+            turn('ask_human',human_question={'text':'Persist issues?', 'options':['Memory only','SQLite']})]))
+        run = api.plan_run('Plan persistence')['id']
+        api.start_meeting(run); api.advance_meeting(run)
+        state = api.meeting_state(run)
+        self.assertEqual(state['state'],'AWAITING_HUMAN')
+        self.assertEqual(state['question']['options'],['Memory only','SQLite'])
+        question = state['question']['id']
+        api.answer_meeting(run,question,'Use a local append-only file')
+        api.answer_meeting(run,question,'Use a local append-only file')
+        with self.assertRaises(ValueError):
+            api.answer_meeting(run,question,'SQLite')
+        state = api.meeting_state(run)
+        self.assertEqual(len(state['decisions']),1)
+        self.assertFalse(state['verified_digest'])
+
+    async def test_suggested_answer_is_inline_without_launching_another_turn(self):
+        api = ControllerAPI(self.path,ScriptedAdapter([
+            turn('ask_human',human_question={'text':'Persist issues?', 'options':['Memory only','SQLite']})]))
+        run = api.plan_run('Plan persistence')['id']
+        api.start_meeting(run); api.advance_meeting(run)
+        app = DevOSApp(self.path)
+        with patch.object(app.api,'advance_meeting') as advance:
+            async with app.run_test(size=(100,40)) as pilot:
+                self.assertEqual(str(app.query_one('#meeting-option-1',Button).label),'SQLite')
+                app.query_one('#meeting-option-1',Button).press()
+                await pilot.pause(0.3)
+                state = api.meeting_state(run)
+                self.assertEqual(state['decisions'][0]['answer'],'SQLite')
+                self.assertFalse(state['verified_digest'])
+                advance.assert_not_called()
+
     def test_failed_verification_repairs_once_and_blocks_handoff(self):
         bad = {**BUNDLE, "components": [{**BUNDLE["components"][0], "requirements": []}]}
         api, run, adapter = self.draft(bad, bad)
