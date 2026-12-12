@@ -1,0 +1,5 @@
+-r requirements-web.txt
+httpx==0.29.0
+python-dotenv==1.2.4
+PyYAML==6.0.4
+a2a-sdk[grpc]==1.4.1
