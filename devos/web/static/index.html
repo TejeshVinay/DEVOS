@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DevOS · Meeting workspace</title><link rel="stylesheet" href="/app.css"><script src="/app.js" defer></script></head>
+<body>
+<header><div><strong>DevOS</strong><span class="muted"> Engineering workspace</span></div><span id="connection" class="badge">Connecting…</span></header>
+<div id="notice" role="alert" hidden></div>
+<div class="layout">
+<aside>
+  <h2>Projects</h2><label>Saved project<select id="projects"><option value="">Select project</option></select></label>
+  <label>Saved meeting<select id="runs"><option value="">Select meeting</option></select></label>
+  <button id="show-setup">＋ Project setup</button>
+  <div class="separator"></div><h3>Execution</h3><p>Meetings use external API agents and a dedicated orchestrator.</p><p class="muted">OpenCode coding workers begin in a later milestone. No coding starts here.</p>
+  <p class="muted">Keys stay on your backend. This interface is local to your PC.</p>
+</aside>
+<main>
+<section id="setup" class="card">
+  <div class="section-head"><h2>Set up your project</h2><span class="badge">1 · Brief</span></div>
+  <form id="project-form">
+    <div class="two-cols"><label>Project name<input name="name" required maxlength="160" placeholder="Issue tracker"></label><label>Existing local folder<input name="location" required placeholder="C:\projects\issue-tracker"></label></div>
+    <label>Project description<textarea name="description" required rows="4" maxlength="32000" placeholder="What should we build? Include goals, users and constraints."></textarea></label>
+    <details><summary>Related files &amp; version control</summary><label>Related file paths · one per line<textarea name="attachments" rows="2" placeholder="C:\documents\brief.md"></textarea></label><p class="muted">Enter explicit local paths. The browser cannot discover arbitrary paths from a file picker. Credential files are not allowed.</p><label>Optional repository URL<input name="repo_url" type="url" placeholder="https://github.com/owner/project"></label><p class="muted">Saved as metadata only. No automatic clone, initialization or push.</p></details>
+    <button type="submit" class="primary">Save project</button><span class="muted"> Saving does not start model calls.</span>
+  </form>
+</section>
+<section class="card">
+  <div class="section-head"><div><h2 id="project-title">Meeting workspace</h2><p id="phase" class="muted">Select or save a project to begin.</p></div><span id="status" class="badge">IDLE</span></div>
+  <div class="toolbar"><button id="start" class="primary" disabled>Start meeting · uses API</button><button id="pause" disabled>Pause</button><button id="resume" disabled>Resume</button><button id="recover" disabled>Recover saved run</button><button id="new-run" disabled>Archive &amp; new meeting</button></div>
+  <p id="waiting" role="status" class="muted">No paid API work starts until you choose Start meeting or Resume.</p>
+</section>
+<section class="card">
+  <div class="section-head"><h2>Public discussion</h2><label class="compact">Participant<select id="agent"><option value="">All participants</option><option>Orchestrator</option><option>D1</option><option>D2</option><option>D3</option><option value="human">You</option></select></label></div>
+  <div id="transcript" aria-live="polite"><p class="muted">Meeting contributions will appear here as actual responses arrive.</p></div>
+</section>
+<section class="card">
+  <h2>Human interaction</h2><div id="questions"></div>
+  <form id="human-form"><label>Message type<select id="kind"><option value="question">Question</option><option value="insight">Insight</option><option value="change">Requirement change</option></select></label><label id="human-label">Your question, insight or answer<textarea id="human-text" rows="3" required maxlength="32000"></textarea></label><button type="submit" id="send" disabled>Send / answer</button><p class="muted">An interruption pauses the whole run. Answer pending questions, then explicitly Resume.</p></form>
+</section>
+<section class="card" id="artifacts-section">
+  <div class="section-head"><h2>Artifacts</h2><span class="badge">Review individually</span></div>
+  <p id="artifact-empty" class="muted">Documents appear after synthesis, participant review and structural verification. They are not generated code.</p>
+  <div id="artifact-list" class="artifact-list"></div>
+  <h3 id="artifact-title"></h3><pre id="artifact-content" hidden></pre>
+  <div class="toolbar"><button id="editor" disabled>Open in editor</button><button id="import-edit" disabled>Import edited proposal</button><button id="approve" class="primary" disabled>Approve exact version</button></div>
+</section>
+</main></div>
+</body></html>

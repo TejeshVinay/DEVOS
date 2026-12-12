@@ -381,6 +381,14 @@ class OperatorClient(RemoteController):
         self.intent_path=self.state_dir/'operator-intents.sqlite'
         self.read_methods=MREADS; self.write_methods=MWRITES
 
+    def call_command(self,method,args,command_id):
+        if method not in self.write_methods:
+            raise IPCError('METHOD_NOT_ALLOWED')
+        try:
+            return LocalClient(self.state_dir,self.project).call(method,args,command_id=command_id)
+        except OSError:
+            raise IPCError('CONTROLLER_UNAVAILABLE: reconnect and retry with the original command ID') from None
+
 
 def ensure_controller(state_dir):
     """Start once under a bootstrap lock. Never starts model work."""

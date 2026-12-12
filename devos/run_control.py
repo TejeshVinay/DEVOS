@@ -9,10 +9,10 @@ import sqlite3
 from threading import Lock
 from uuid import uuid4
 
-from .council.pipeline import contract, instructions, render_documents
+from .meetings.pipeline import contract, instructions, render_documents
 from .ipc_security import private_directory, atomic_private_write
 from .orchestration.context import inspect_project
-from .orchestration.provider import ProviderFailure
+from .providers.openrouter import ProviderFailure
 
 _locks={}
 _lock_guard=Lock()

@@ -3,8 +3,8 @@ from pathlib import Path
 from threading import Lock, Thread
 
 from .projects import ProjectRegistry
-from .provider_config import load_provider_config
-from .orchestration.provider import StructuredProvider
+from .providers.config import load_provider_config
+from .providers.openrouter import StructuredProvider
 from .run_control import RunDriver
 
 READS={'list_projects','list_project_runs','run_state','artifact_content'}

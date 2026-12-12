@@ -46,6 +46,9 @@ def main():
     commands.add_parser("init")
     terminal=commands.add_parser("tui")
     terminal.add_argument('--controller-state',type=Path,help='connect to an explicitly started local controller')
+    web=commands.add_parser('web',help='open the local FastAPI/browser meeting interface')
+    web.add_argument('--port',type=int,default=8765)
+    web.add_argument('--controller-state',type=Path)
     service=commands.add_parser('serve',help='run the authenticated local controller; no implicit model launch')
     service.add_argument('--controller-state',type=Path,required=True)
     service.add_argument('--owner-db',type=Path,required=True,help='one shared owner database for all projects')
@@ -75,6 +78,10 @@ def main():
     local.add_argument("task")
     local.add_argument("candidate")
     args = parser.parse_args()
+    if args.command=='web':
+        from .api.app import serve_web
+        serve_web(args.controller_state,args.port)
+        return
     if args.command in (None, "tui"):
         import sys
         if '--db' not in sys.argv and not any(arg.startswith('--db=') for arg in sys.argv):
