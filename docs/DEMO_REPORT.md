@@ -18,7 +18,7 @@ From repository root with the existing environment:
 
 Tests use disposable source repositories, worktrees and databases. Fixture verification inspects file contents with trusted Python code; it does not execute generated code on the host. Test output is evidence only for the named offline behavior.
 
-Latest post-review full suite observed in this increment: **98 tests, 52.652 seconds, OK**. Separate offline feasibility suite: **6 tests, 1.810 seconds, OK**. Asyncio/Textual slow-task diagnostics remain visible in verbose output; no provider calls were made by the fixture suite.
+Latest post-review full suite, including the persistent controller increment: **120 tests, 79.253 seconds, OK**. Separate offline feasibility suite: **6 tests, 1.175 seconds, OK**. Asyncio/Textual slow-task diagnostics remain visible in verbose output; no provider calls were made by the fixture suite.
 
 | Gate | Offline evidence | Live status |
 |---|---|---|
@@ -47,3 +47,9 @@ The original serial runner remains usable; no existing database history was rewr
 ## Recovery and review regressions
 
 The added tests cover a reply recorded before a simulated crash but not yet applied to its meeting, malformed native reply repair, persisted native message watermarks, asynchronous dispatch after switching tabs, same-transaction context revocation after a check change/meeting abort, story criterion attribution, and a Git publication completed before SQLite finalization. One fresh reviewer supplied the important cases; each fix was checked with focused tests before the full suite. These checks do not replace native-process crash/containment probes.
+
+## Persistent controller increment
+
+`docs/CONTROLLER_GUIDE.md` describes the opt-in controller process and remote terminal. Added real Windows named-pipe/DPAPI tests show the service outliving client disconnect, durable receipt reuse across restart, private-state/owner-store access checks, and safe malformed-peer handling. Session bindings now connect approved task contexts to independent worktrees, with conditional/fenced reservation and stop transitions. A second fresh increment review supplied fault/race regressions; all are included in the 120-test run above.
+
+Live native workers are still not provisioned. Docker CLI was not found, and WSL reports it is not installed. No automatic installation or unisolated substitute was attempted. An operator-approved isolation backend and pinned worker image/binary are required for the next live gate.

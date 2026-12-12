@@ -1,5 +1,14 @@
 # DevOS implementation status
 
+## Persistent controller / session binding increment
+
+- Added opt-in `serve`, `tui --controller-state`, and `controller-stop` paths. The controller is a separate process; closing the terminal does not terminate it. Real Windows named-pipe, DPAPI, DACL, process-lifetime and reconnect tests run without model calls.
+- Commands use authenticated bounded JSON, explicit method/project allowlists, shared owner-file exclusivity, durable mutation receipts and retained client intent IDs. Interrupted commands remain UNKNOWN instead of being automatically reissued.
+- Session preparation now connects approved task context to durable identity/worktree bindings. It starts no inference. Stale context and lease fences are rejected; an uncertain runtime stop retains capacity.
+- Fresh post-review full suite for this increment: **120 tests OK**, 79.253 seconds. Separate feasibility suite: **6 tests OK**, 1.175 seconds. Read the guide at `docs/CONTROLLER_GUIDE.md`; native model launch remains unavailable through the proxy.
+- One fresh review's important findings were reproduced and fixed: uncertain receipt finalization, delayed intent cleanup, malformed packet containment, authoritative storage permissions, binding transition races and remote draft persistence during controller loss.
+- **Live-launch blocker:** Docker CLI is absent; `wsl.exe --list --quiet` returned exit 1 and reports WSL is not installed. An approved sandbox runtime/image and bounded provider policy are required before native multi-session execution. No runtime installation, provider call or host-policy change was made.
+
 ## Session-first feature branch — verified offline increment
 
 The repository is now initialized at the DEVOS root (`72755ac` baseline); work is on `feature/session-first`. The previous no-repository observation below is historical.

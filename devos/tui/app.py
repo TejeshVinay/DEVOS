@@ -237,10 +237,10 @@ class DevOSApp(App):
         Binding("ctrl+q", "quit", "Quit", show=False),
     ]
 
-    def __init__(self, path: Path):
+    def __init__(self, path: Path, *, controller_state=None):
         super().__init__()
         self.path = path
-        self.api = ControllerAPI(path)
+        self.api = ControllerAPI.connect(path,controller_state) if controller_state else ControllerAPI(path)
         self.review = None
         self.selected_task = None
         self.permission_key = None
@@ -324,7 +324,10 @@ class DevOSApp(App):
 
     def on_mount(self):
         self.action_reload()
-        state = self.api.terminal_state()
+        try:
+            state = self.api.terminal_state()
+        except ControllerError:
+            state = {'selected':'Orchestrator','drafts':{}}
         if state['drafts']:
             self.tab_drafts = state['drafts']
             self.selected_worker = next((key for key, name in self.worker_names.items()
@@ -345,7 +348,7 @@ class DevOSApp(App):
             try:
                 self.api.save_terminal_state(name, value['text'], value['cursor'])
                 self.draft_persistence_error = False
-            except (StorageError,OSError,ValueError):
+            except (ControllerError,StorageError,OSError,ValueError):
                 self.draft_persistence_error = True
 
     def _restore_tab_draft(self):
@@ -673,7 +676,7 @@ class DevOSApp(App):
             try:
                 self.api.save_terminal_state(name,value['text'],value['cursor'],focus=False)
                 self.draft_persistence_error = False
-            except (StorageError,OSError,ValueError):
+            except (ControllerError,StorageError,OSError,ValueError):
                 self.draft_persistence_error = True
         if selected:
             self._restore_tab_draft()

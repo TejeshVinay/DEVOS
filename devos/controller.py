@@ -25,6 +25,11 @@ class BlockedError(ControllerError):
 
 
 class ControllerAPI:
+    @staticmethod
+    def connect(db_path, state_dir):
+        from .ipc import RemoteController
+        return RemoteController(Path(db_path),Path(state_dir))
+
     def __init__(self, db_path: Path, meeting_adapter=None, *, owner_db=None, skill_loader=None):
         self.db_path = db_path
         self.meeting_adapter = meeting_adapter
@@ -404,6 +409,30 @@ class ControllerAPI:
                 raise ValueError('Open a project before exporting memory')
         with closing(MemoryStore(self.db_path)) as memory:
             return memory.export_markdown(str(self.db_path.resolve()), self.db_path.resolve().parent/'memory')
+
+    def prepare_task_session(self,run,task_id,developer,invocation):
+        """Prepare approved context + private worktree only; no runtime launch."""
+        from contextlib import closing
+        from .memory import MemoryStore
+        from .supervisor import SessionBindings
+        from .workspaces import WorkspaceError
+        self.task_context(run,task_id,invocation)
+        state=self.meeting_state(run)
+        registry=self._roster()
+        bindings=SessionBindings(registry,Path(self.owner_db).resolve().parent/'session-workspaces')
+        try:
+            with closing(MemoryStore(self.db_path)) as memory:
+                record=bindings.prepare(memory,str(self.db_path.resolve()),developer,'implementation',
+                                        Path(state['project']),invocation,request_id=invocation)
+        except WorkspaceError as exc:
+            raise BlockedError('WORKSPACE_UNAVAILABLE',str(exc)) from exc
+        return {key:value for key,value in record.items() if key!='lease'}
+
+    def session_bindings(self):
+        from .supervisor import SessionBindings
+        bindings=SessionBindings(self._roster(),Path(self.owner_db).resolve().parent/'session-workspaces')
+        return [{key:value for key,value in row.items() if key!='lease'}
+                for row in bindings.list(str(self.db_path.resolve()))]
 
     def agile_state(self):
         from .agile import AgileBoard

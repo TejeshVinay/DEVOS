@@ -81,3 +81,40 @@ Ruling: the reviewer saw the old HTTP fallback during its read; this was indepen
 Deferred scope, not hidden completion: no live daemon, transport provisioning, native skill registry or sandbox gate is claimed complete. There were no separately graded minor review findings.
 
 Final verification: `python -B -m unittest discover -s tests -q` → **98 tests OK**, 52.652 seconds; `python -B -m unittest discover -s spikes/opencode -q` → **6 tests OK**, 1.810 seconds. Invoked using the existing `.venv` interpreter. No test result is being used to enable a live feature gate.
+
+## Next increment — persistent controller, then session bindings
+
+Baseline: `467ebc2`. Continue in the user-authorized root feature branch.
+
+- [x] Write/run failing IPC tests before implementation.
+- [x] Implement authenticated local JSON service with Windows local-only named pipes, current-user DPAPI key protection, private-state DACL checks, exclusive state/owner-database locks, bounded requests, allowlisted methods and durable command receipts.
+- [x] Verify real pipe connections, invalid authentication, project/method boundaries, client reconnect, process lifetime, restart receipt reuse, unknown command outcomes, confirmed rejection retry and private-state rejection. No model requests were made.
+- [x] Connect opt-in TUI proxy and explicit CLI serve/stop commands. Verify private drafts and bench edits survive TUI close/reopen while the service stays alive.
+- [x] Add durable approved-context/worktree bindings. Preparing a binding does not consume inference. Reservation revalidates context, uses shared scoped slots, and records stop/fence state atomically with capacity. Unconfirmed stop retains capacity and dirty worktrees are preserved.
+- [ ] Complete live backend provisioning/resume, process-group monitoring and sandbox capabilities.
+- [ ] Complete later work items against real native sessions after the live safety gate.
+
+Ruling: use local-only named pipes on Windows (Unix sockets on other hosts) and authenticated JSON rather than TCP or pickle — avoids a network listener and unsafe deserialization — cost: CPython pipe/platform capability remains part of supported-host verification.
+
+Ruling: controller mutation recovery is fail-closed across the command and project stores. A lost response can reuse a finished receipt; a process crash during a mutation remains UNKNOWN rather than guessing or reissuing it — cost: interrupted non-transactional commands need explicit reconciliation.
+
+Ruling: keep native assignment launch unavailable through the new proxy until a verified isolated backend exists — prevents the persistent controller from accidentally making the non-isolated legacy runner an unattended service — cost: remote TUI currently operates metadata/approval workflows, not live coding launches.
+
+**Observed blocker:** Docker CLI is absent. WSL is present only as a launcher and reports WSL is not installed (`wsl --list --quiet`, exit 1). Installing/configuring a system runtime or a worker image requires operator approval. No installation or host-policy change was attempted. See `docs/CONTROLLER_GUIDE.md`.
+
+### Controller increment review / regression pass
+
+One fresh reviewer found receipt, intent, parser, storage, transition and UI-disconnect issues. They were reproduced and corrected in one fix pass:
+
+- A mutation result that cannot be serialized or durably receipted becomes COMMAND_UNCONFIRMED; the original pending ID is retained and cannot trigger a second effect.
+- Pending-intent deletion matches both fingerprint and command ID, so a delayed completion cannot delete a newer matching intent.
+- Deep unauthenticated JSON and disconnected peers are contained at the connection boundary; the service remains available.
+- Both the authoritative owner database's parent directory and any existing owner database/sidecar files are validated for private ownership/access before opening. Endpoint credentials alone are not treated as protection for writable state.
+- Final binding transitions compare expected stored state and current lease ownership inside the shared owner transaction. Reconciliation/reservation cannot overwrite a concurrent stop or reservation.
+- Remote controller loss preserves the current in-memory terminal draft while marking persistence unavailable; typing, switching tabs and closing the TUI do not turn that failure into an application crash.
+
+Tests include actual local Windows IPC/DPAPI and disposable ACL fixtures, plus controlled fault/race injection. No native model, container, Linux distribution or host installation was started. The Unix-socket branch is not validated on this Windows host. No separate minor findings were reported.
+
+Post-review verification: `.\.venv\Scripts\python.exe -B -m unittest discover -s tests -q` → **120 tests OK**, 79.253 seconds. `.\.venv\Scripts\python.exe -B -m unittest discover -s spikes/opencode -q` → **6 tests OK**, 1.175 seconds. `devos serve --help` confirms the documented CLI arguments. Native launch remains blocked by the missing approved sandbox runtime/image and live authorization, not enabled by these tests.
+
+Ruling: require private ownership/access for the owner registry and existing sidecars as well as the endpoint state; reject broad permissions rather than automatically rewriting them — keeps capacity/fence authority outside other users' reach — cost: existing shared registry paths need a reviewed move or permission correction before service startup.

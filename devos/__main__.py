@@ -44,7 +44,13 @@ def main():
     snapshot = commands.add_parser("snapshot", help="show the controller snapshot")
     snapshot.add_argument("--json", action="store_true")
     commands.add_parser("init")
-    commands.add_parser("tui")
+    terminal=commands.add_parser("tui")
+    terminal.add_argument('--controller-state',type=Path,help='connect to an explicitly started local controller')
+    service=commands.add_parser('serve',help='run the authenticated local controller; no implicit model launch')
+    service.add_argument('--controller-state',type=Path,required=True)
+    service.add_argument('--owner-db',type=Path,required=True,help='one shared owner database for all projects')
+    stop_service=commands.add_parser('controller-stop',help='explicitly stop the local controller')
+    stop_service.add_argument('--controller-state',type=Path,required=True)
     for name in ("demo", "demo-step"):
         demo = commands.add_parser(name, help="run the offline Git fixture or advance one step")
         demo.add_argument("--scenario", choices=("single", "conflict"), help="choose on first run")
@@ -71,13 +77,23 @@ def main():
     args = parser.parse_args()
     if args.command in (None, "tui"):
         from .tui import Dashboard
-        Dashboard(args.db).run()
+        Dashboard(args.db,controller_state=getattr(args,'controller_state',None)).run()
         return
     if args.command == "doctor":
         report = doctor(args.executor_binary)
         print(json.dumps(report))
         return int(report.get("pin_matches") is False)
     try:
+        if args.command in ('serve','controller-stop'):
+            from .ipc import ControllerService, LocalClient, IPCError
+            try:
+                if args.command == 'serve':
+                    ControllerService(args.controller_state,{str(args.db.resolve()):args.db},args.owner_db).run()
+                else:
+                    print(json.dumps(LocalClient(args.controller_state,str(args.db.resolve())).call('shutdown')))
+            except IPCError as exc:
+                parser.exit(1,f'DevOS controller: {exc}\n')
+            return
         if args.command == "snapshot":
             from .controller import ControllerAPI, ControllerError
             try:
