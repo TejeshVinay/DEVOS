@@ -1,5 +1,11 @@
 # Session-first implementation evidence (offline)
 
+## Hybrid external-API meeting-team increment
+
+The new default TUI uses an API-backed orchestrator and API meeting participants. A real-controller/headless-TUI fixture verifies project intake, public discussion, human question/answer/resume, artifact listing and separate approval state using scripted responses. Coding remains a later milestone.
+
+An opt-in real OpenRouter greeting meeting submitted ten calls; nine returned validated contributions reporting 24,759 total tokens across completed calls. The tenth outcome was uncertain at D2 reconsideration; it was not replayed and no artifacts were generated. Live artifact acceptance is **UNKNOWN/incomplete**. These observations do not establish total spend, successful synthesis or live coding/integration. The older offline-only statements below describe previous increments.
+
 This report covers the feature branch, not a production release. All native-looking replies in `test_cycle_pilot.py` are explicitly scripted fixtures. No live model call, sandbox escape probe, production operation or package installation was performed for this increment.
 
 ## Runtime inventory

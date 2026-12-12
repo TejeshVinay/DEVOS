@@ -169,7 +169,7 @@ class CommandReceipts:
 
 
 class ControllerService:
-    def __init__(self,state_dir,projects,owner_db):
+    def __init__(self,state_dir,projects,owner_db,*,meeting_provider=None):
         self.state_dir = Path(state_dir).resolve()
         self.projects = {}
         for key,path in projects.items():
@@ -181,11 +181,27 @@ class ControllerService:
         self.owner_db = Path(owner_db).resolve()
         self.ready = Event()
         self.stopping = False
+        self.meeting_provider=meeting_provider
 
     def _dispatch(self, request):
         if not isinstance(request,dict) or request.get('instance') != self.instance:
             raise IPCError('STALE_CONTROLLER')
         project, method = request.get('project'), request.get('method')
+        if project=='__registry__':
+            from .meeting_service import READS as MREADS, WRITES as MWRITES
+            if method=='shutdown':
+                self.stopping=True
+                return dict(ok=True,result={'stopping':True})
+            if method not in MREADS|MWRITES:
+                raise IPCError('METHOD_NOT_ALLOWED')
+            args,kwargs=request.get('args'),request.get('kwargs')
+            key=request.get('id')
+            if not isinstance(args,list) or not isinstance(kwargs,dict) or not isinstance(key,str) or not 1<=len(key)<=128:
+                raise IPCError('INVALID_ARGUMENTS')
+            operation=lambda:getattr(self.meetings,method)(*args,**kwargs)
+            if method in MWRITES:
+                return self.receipts.execute(key,[project,method,args,kwargs],operation)
+            return dict(ok=True,result=_wire(operation()))
         identity=os.path.normcase(project) if isinstance(project,str) else None
         if identity not in self.projects:
             registered=', '.join(str(path) for path in list(self.projects.values())[:5])
@@ -217,6 +233,8 @@ class ControllerService:
         with _owner_lock(self.state_dir/'controller.lock'), _owner_lock(self.owner_db.with_suffix('.controller.lock')):
             self.instance, self.key = uuid4().hex,secrets.token_bytes(32)
             self.receipts = CommandReceipts(self.state_dir/'commands.sqlite')
+            from .meeting_service import MeetingService
+            self.meetings=MeetingService(self.state_dir,self.meeting_provider)
             # Random generation prevents stale pipe/socket reuse and squatting.
             address = (r'\\.\pipe\devos-'+self.instance if os.name=='nt' else str(self.state_dir/('ipc-'+self.instance+'.sock')))
             listener = _listen(address)
@@ -293,6 +311,8 @@ class LocalClient:
 
 class RemoteController:
     """Controller-shaped terminal client. Pending mutation IDs survive reconnect."""
+    write_methods=WRITES
+    read_methods=READS
     def __init__(self,db_path,state_dir):
         self.db_path, self.state_dir = Path(db_path).resolve(),Path(state_dir).resolve()
         self.project = str(self.db_path)
@@ -303,7 +323,7 @@ class RemoteController:
         fingerprint = sha256(_json([self.project,method,args,kwargs])).hexdigest()
         command_id = None
         try:
-            if method in WRITES:
+            if method in self.write_methods:
                 private_file(self.intent_path)
                 with closing(sqlite3.connect(self.intent_path)) as db, db:
                     db.execute('CREATE TABLE IF NOT EXISTS pending_intent(digest TEXT PRIMARY KEY,id TEXT NOT NULL)')
@@ -348,6 +368,50 @@ class RemoteController:
         raise BlockedError('WORKSPACE_UNAVAILABLE','Inspect the recorded workspace; supervised native launch is not yet configured')
 
     def __getattr__(self,method):
-        if method in READS|WRITES:
+        if method in self.read_methods|self.write_methods:
             return lambda *args,**kwargs: self._invoke(method,*args,**kwargs)
         raise AttributeError(method)
+
+
+class OperatorClient(RemoteController):
+    def __init__(self,state_dir):
+        from .meeting_service import READS as MREADS, WRITES as MWRITES
+        super().__init__(Path(state_dir)/'registry',state_dir)
+        self.project='__registry__'
+        self.intent_path=self.state_dir/'operator-intents.sqlite'
+        self.read_methods=MREADS; self.write_methods=MWRITES
+
+
+def ensure_controller(state_dir):
+    """Start once under a bootstrap lock. Never starts model work."""
+    import subprocess
+    import sys
+    import time
+    root=private_directory(Path(state_dir).resolve())
+    with _owner_lock(root/'bootstrap.lock'):
+        try:
+            LocalClient(root,'__registry__',timeout=2).call('list_projects')
+            return OperatorClient(root)
+        except IPCError as exc:
+            # A reachable older service must be explicitly restarted, not killed.
+            if exc.code in {'UNKNOWN_PROJECT','METHOD_NOT_ALLOWED'}:
+                raise IPCError('CONTROLLER_RESTART_REQUIRED: stop the existing controller and restart with the updated code') from None
+        except (OSError,ValueError):
+            pass
+        log=root/'startup.log'; private_file(log)
+        with log.open('ab') as output:
+            process=subprocess.Popen([sys.executable,'-B','-m','devos','serve','--controller-state',str(root),
+                '--owner-db',str(root/'owner.sqlite')],cwd=Path(__file__).resolve().parents[1],
+                stdin=subprocess.DEVNULL,stdout=output,stderr=output,
+                creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+        from threading import Thread
+        Thread(target=process.wait,daemon=True,name='devos-controller-reaper').start()
+        deadline=time.monotonic()+8
+        while time.monotonic()<deadline:
+            try:
+                LocalClient(root,'__registry__',timeout=2).call('list_projects')
+                return OperatorClient(root)
+            except (IPCError,OSError,ValueError):
+                if process.poll() is not None: break
+                time.sleep(.05)
+        raise IPCError('CONTROLLER_UNAVAILABLE: controller startup failed; inspect the private startup.log')

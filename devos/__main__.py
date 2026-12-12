@@ -76,6 +76,11 @@ def main():
     local.add_argument("candidate")
     args = parser.parse_args()
     if args.command in (None, "tui"):
+        import sys
+        if '--db' not in sys.argv and not any(arg.startswith('--db=') for arg in sys.argv):
+            from .tui.meetings import MeetingsApp
+            MeetingsApp(getattr(args,'controller_state',None)).run()
+            return
         from .tui import Dashboard
         Dashboard(args.db,controller_state=getattr(args,'controller_state',None)).run()
         return

@@ -1,5 +1,17 @@
 # DevOS implementation status
 
+## Hybrid orchestration M1 — connected implementation, live acceptance incomplete
+
+- Plan: `C:/Users/tejes/.opencode/plan/2026-12-12-devos-hybrid-orchestration-e2e.md`, scoped to tasks 1–9. Meetings now use external API participants and a dedicated LLM orchestrator; native OpenCode sessions are reserved for later task implementation. Direct Windows host coding is the owner's chosen future mode; Docker/WSL are not prerequisites for this architecture.
+- Project-path crash fix committed as `0f40f18`; observed 124 application tests passing in 86.993 seconds after the fix.
+- Added source-preserving project registry, explicit OpenRouter configuration, durable API admissions, Council-inspired typed stages/document checks, background meeting service, whole-run human interruption, individually approved artifact projections and editor import.
+- New default `devos.cmd` opens the artifacts-first UI; explicit `--db` preserves the historical UI. See `docs/CONTROLLER_GUIDE.md` for startup and restart behavior.
+- Connected headless TUI/real named-pipe fixture passed onboarding -> genuine pipeline with scripted provider -> question -> answer/resume -> artifacts awaiting approval. This is not live provider evidence.
+- One independent review identified six important defects; all were reproduced RED and corrected: artifact-edit resume, stale approved bytes, Continue bypassing uncertain admission, JSON/YAML credential attachments, rejected-review revision, and capacity rejection leaving RUNNING state. Fresh post-fix command `.\.venv\Scripts\python.exe -B -m unittest discover -s tests -q` passed **147 tests in 66.282s**, exit 0. Offline native feasibility: **6 tests passed in 1.197s**, exit 0. Textual slow-task diagnostics remain visible; they are not provider execution evidence.
+- Actual live OpenRouter evidence: ten submissions, nine validated replies reporting 24,759 total tokens across completed calls. The tenth outcome was uncertain during D2 reconsideration; no replay was attempted and no artifacts were generated. Total usage/cost is not established from these partial observations. Live artifact acceptance remains **UNKNOWN/incomplete**, not PASS.
+- Definite HTTP/output rejection is now distinguished from uncertain transport failure; only a definite rejection can be corrected and explicitly resumed without reconciliation. The old live probe remains preserved as uncertain.
+- M2 detailed planning/tasks and M3/M4 coding/integration remain unimplemented in the new flow. No coding worker, dependency installation, clone, push or source-project edit occurred during M1 verification.
+
 ## Persistent controller / session binding increment
 
 - Added opt-in `serve`, `tui --controller-state`, and `controller-stop` paths. The controller is a separate process; closing the terminal does not terminate it. Real Windows named-pipe, DPAPI, DACL, process-lifetime and reconnect tests run without model calls.

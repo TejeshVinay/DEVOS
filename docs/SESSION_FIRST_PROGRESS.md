@@ -127,3 +127,15 @@ Ruling: require private ownership/access for the owner registry and existing sid
 - [ ] Verify focused and full offline suites; update restart instructions and commit locally.
 
 Scope: keep the explicit allowlist, durable receipt identity, private storage checks and live-launch gates. Do not inspect/delete operator runtime state or register/switch a database automatically.
+
+## Hybrid external-API meeting-team M1
+
+Owner changed the architecture: a dedicated external-API orchestrator and API meeting participants perform discussions/planning; native OpenCode sessions begin after task contracts in later milestones. Future coding uses the owner's chosen non-isolated Windows mode; Docker/WSL are not prerequisites. Earlier native-meeting-only rules are historical.
+
+Project crash fix: `0f40f18`, 124 application tests OK in 86.993s. New default onboarding/API meeting UI preserves explicit `--db` legacy launches. Standard-library Council-inspired contracts avoid unresolved copying rights and extra dependencies. API calls are serialized conservatively rather than silently enabling four concurrent model invocations. Editor process launch is controller-owned.
+
+One fresh review's six important findings were reproduced and corrected: artifact-edit resume; approved-file rehashing; uncertain-call Continue bypass; JSON/YAML credential attachment rejection; rejected-review revision; capacity rollback. Offline named-pipe/TUI acceptance uses scripted responses and is not live evidence.
+
+Live greeting attempt: ten submissions, nine validated replies, 24,759 observed completed-call total tokens, stopped at D2 reconsideration with one uncertain send. No replay, synthetic human answer, automatic approval, native worker, clone or push. Live artifact acceptance remains incomplete. Final fresh regression results are recorded separately.
+
+Post-review verification: full application suite **147 tests OK, 66.282s, exit 0**; offline feasibility **6 tests OK, 1.197s, exit 0**. The earlier 139-test run failed the TUI boundary test because editor process launch lived in the view; it was moved behind the controller API, and the final full run passes. No claim of complete live M1 acceptance is made.

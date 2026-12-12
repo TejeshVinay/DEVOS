@@ -1,6 +1,56 @@
 # Persistent local controller
 
-The new controller can run independently of the terminal. It is opt-in; the existing default TUI path remains available. This increment does not enable native multi-session execution or bypass the sandbox gate.
+## Artifacts-first meeting workflow (new default entry point)
+
+From the DevOS repository, run:
+
+```powershell
+.\devos.cmd
+# Or choose a dedicated controller directory:
+.\devos.cmd tui --controller-state "$env:LOCALAPPDATA\DevOS\controller"
+```
+
+The default entry point now connects to or starts the persistent controller and opens project onboarding. Supply a project name, an existing source folder, description, optional text attachments (`|` separated paths) and optional credential-free HTTPS Git URL. The Git URL is metadata: DevOS does not automatically clone, initialize Git, replace remotes or push. Private meeting state is separate from the source folder. Empty/non-Git source folders are supported for meetings.
+
+**Save & start meeting starts real external-provider API calls.** Configure the local, Git-ignored `.env`:
+
+```dotenv
+OPENROUTER_API_KEY=your-local-key
+DEVOS_MEETING_BASE_URL=https://openrouter.ai/api/v1
+DEVOS_MEETING_MODEL=google/gemini-4-argon
+# Optional; defaults to the same model:
+# DEVOS_ORCHESTRATOR_MODEL=google/gemini-4-argon
+```
+
+Never paste a key into the TUI, artifacts, task descriptions or source control. No API call is made merely by opening the terminal. API-backed developer identities and a distinct orchestrator produce independent understanding, skill-lens proposals, peer discussion, questions, reconsideration, decisions, specifications and individual review. Validated documents appear as PRD.md, Technical_Approach.md, Design.md, minutes.md and verification_report.md. This is a Council-inspired implementation using the existing Python standard library; the reference package is not imported and no extra dependency installation is needed.
+
+Use **Send / answer** to answer the first pending agent question, or to introduce a human insight/question when none is pending. This pauses the whole run. Answers do not silently resume work: press **Resume** explicitly. While a provider request is in flight, the UI says PAUSING until its outcome settles; it cannot retract tokens already billed. Stale results cannot advance the newer run epoch.
+
+Select an artifact to preview it; **Open in editor** opens VS Code if `code` is available. **Approve selected artifact** binds approval to its exact bytes. If you edit a file externally, **Import edited artifact** records the edit as a proposal and returns to discussion/review. An old approval cannot authorize changed bytes. Approve each of the three required specification documents separately. Minutes and structural verification are supporting evidence, not proof that software was implemented or tested.
+
+Closing the TUI does not stop the meeting. Reopening restores the last project/run without automatically resuming inference. **Continue saved run** reconciles recoverable state, then requires Resume. **New meeting** archives the earlier run without deleting its history. Ambiguous provider submissions are not automatically resent; they require reconciliation. API calls are currently serialized across meetings as a conservative capacity policy; no latency advantage over native sessions is claimed.
+
+**Scope boundary:** the new entry point ends at approved artifacts. It does not yet generate detailed implementation plans/task files, start native coding sessions, integrate code or publish to main. Those are M2–M4. Windows coding mode remains planned as non-isolated host execution, not sandboxed execution.
+
+### Existing controller needs a restart after an update
+
+If a running older controller rejects the new registry interface, return to its `serve` terminal and stop it with Ctrl+C, then launch the updated default TUI. Do not delete controller directories, owner databases or project state. Existing explicit `--db` launches still open the historical UI, as documented below; use the default command above for the new meeting workflow.
+
+### Verification
+
+Offline tests never use the operator's `.env`. The live probe is separate and explicitly opt-in:
+
+```powershell
+.\.venv\Scripts\python.exe -B spikes/meetings/live_artifacts.py --live
+```
+
+It creates a disposable greeting specification fixture under ignored `.superpowers/live-meetings`, makes actual model calls and stops at human questions or artifacts awaiting approval. It never fabricates human answers, approves artifacts, launches coding workers or changes your application source.
+
+The initial live attempt received nine validated contributions but stopped on an uncertain tenth submission before artifact generation. It was not replayed. Successful live artifact generation is therefore not yet established. Definite provider rejection/schema failure is displayed separately from an uncertain send; only the former can be corrected and explicitly resumed without reconciliation.
+
+## Historical explicit-database interface
+
+The explicit `--db` interface below preserves the earlier UI and serial D1 path. It is separate from the new default meeting entry point above. These historical controller instructions do not enable native multi-session coding.
 
 ## Start and connect
 
