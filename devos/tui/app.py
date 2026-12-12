@@ -418,7 +418,11 @@ class DevOSApp(App):
     def action_project(self):
         folder, description = str(Path.cwd()), ""
         if self.path.exists():
-            report, setup = self.api.dashboard_state()
+            try:
+                report, setup = self.api.dashboard_state()
+            except (ControllerError, StorageError, ValueError, OSError) as exc:
+                self._add_notice(f'[#f85149]{escape(str(exc))}[/]')
+                return
             if setup:
                 folder, description = setup
             elif report["local_tasks"]:

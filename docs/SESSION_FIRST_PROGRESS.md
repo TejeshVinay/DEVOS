@@ -118,3 +118,12 @@ Tests include actual local Windows IPC/DPAPI and disposable ACL fixtures, plus c
 Post-review verification: `.\.venv\Scripts\python.exe -B -m unittest discover -s tests -q` → **120 tests OK**, 79.253 seconds. `.\.venv\Scripts\python.exe -B -m unittest discover -s spikes/opencode -q` → **6 tests OK**, 1.175 seconds. `devos serve --help` confirms the documented CLI arguments. Native launch remains blocked by the missing approved sandbox runtime/image and live authorization, not enabled by these tests.
 
 Ruling: require private ownership/access for the owner registry and existing sidecars as well as the endpoint state; reject broad permissions rather than automatically rewriting them — keeps capacity/fence authority outside other users' reach — cost: existing shared registry paths need a reviewed move or permission correction before service startup.
+
+## Remote TUI UNKNOWN_PROJECT regression
+
+- [x] Trace the supplied crash to unhandled `dashboard_state()` failure in `/project`.
+- [ ] Reproduce via disposable real IPC/TUI and Windows case-variant paths before fixes.
+- [ ] Contain project setup errors, preserve remote error codes and explain allowlist mismatches.
+- [ ] Verify focused and full offline suites; update restart instructions and commit locally.
+
+Scope: keep the explicit allowlist, durable receipt identity, private storage checks and live-launch gates. Do not inspect/delete operator runtime state or register/switch a database automatically.

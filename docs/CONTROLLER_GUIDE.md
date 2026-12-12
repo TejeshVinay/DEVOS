@@ -30,6 +30,8 @@ Existing per-project `.roster.sqlite` stores are not automatically merged into a
 
 ## Protocol and recovery
 
+`UNKNOWN_PROJECT` means the authenticated controller does not serve the requested database. Its diagnostic lists the requested and registered paths. Use the same absolute `--db` path for `serve` and `tui`; example paths such as `C:\path\to\project` must be replaced. Windows case/separator variants are matched, but other databases are never registered automatically. `/project` reports connection failures without closing the terminal.
+
 - Windows uses a local-only named pipe, HMAC-SHA256 authenticated JSON requests/responses, and a current-user DPAPI-protected random service key. The state directory DACL must limit access to the operator, OWNER RIGHTS, SYSTEM and administrators. The service rejects broadly accessible state directories. No pickle or native server password crosses this interface.
 - State and owner-database OS locks prevent duplicate controllers, even when a second endpoint is requested. Authentication is generation-bound; reconnecting clients read the new endpoint descriptor after a restart.
 - The shared owner database directory, existing database and sidecars must also be private. A publicly readable/writable registry is rejected even when the endpoint itself is protected. The Unix transport path has not been validated on this Windows host.

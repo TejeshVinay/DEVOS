@@ -11,7 +11,7 @@ from contextlib import closing, contextmanager
 from unittest.mock import patch
 import unittest
 
-from devos.controller import ControllerAPI
+from devos.controller import ControllerAPI, ControllerError
 from devos.ipc import ControllerService, LocalClient, IPCError
 
 
@@ -82,6 +82,49 @@ class IPCTests(unittest.TestCase):
         with self.assertRaisesRegex(IPCError,'UNKNOWN_PROJECT'):
             peer.call('snapshot')
         self.assertEqual(len(self.client().call('roster_state')),4)
+
+    def test_unknown_project_preserves_code_and_explains_database_mismatch(self):
+        self.start_service()
+        unknown=self.root/'unregistered.db'
+        api=ControllerAPI.connect(unknown,self.state)
+        with self.assertRaises(ControllerError) as caught:
+            api.open_project(self.root,'Must not be created')
+        self.assertEqual(caught.exception.code,'UNKNOWN_PROJECT')
+        self.assertIn(str(unknown),str(caught.exception))
+        self.assertIn(str(self.db),str(caught.exception))
+        self.assertIn('--db',str(caught.exception))
+        self.assertFalse(unknown.exists())
+        self.assertEqual(self.client().call('snapshot')['project']['description'],'IPC fixture')
+
+    @unittest.skipUnless(os.name=='nt','Windows path identity')
+    def test_ambiguous_project_alias_is_rejected(self):
+        with self.assertRaisesRegex(IPCError,'PROJECT_ALIAS_CONFLICT'):
+            ControllerService(self.state,{'Alias':self.db,'ALIAS':self.root/'other.db'},self.root/'owner.db')
+
+    @unittest.skipUnless(os.name=='nt','Windows path identity')
+    def test_windows_case_and_separator_variants_use_explicitly_registered_project(self):
+        self.start_service()
+        # Change the registration spelling too: both allowlist and request must
+        # normalize, without changing the durable mutation payload/receipt ID.
+        service=self.services[-1][0]
+        registered={str(self.db.resolve()).upper():self.db}
+        # Start from the public constructor rather than changing its allowlist.
+        self.client().call('shutdown'); self.services[-1][1].join(5)
+        service=ControllerService(self.state,registered,self.root/'owner.db')
+        thread=Thread(target=service.run,daemon=True); thread.start()
+        self.assertTrue(service.ready.wait(5))
+        self.services.append((service,thread))
+        peer=LocalClient(self.state,str(self.db.resolve()).lower().replace('\\','/'))
+        try:
+            first=peer.call('add_developer',['D4'],command_id='case-request')
+            self.assertEqual(peer.call('add_developer',['D4'],command_id='case-request'),first)
+            self.assertEqual(self.client().call('roster_state')[-1]['name'],'D4')
+            with self.assertRaisesRegex(IPCError,'UNKNOWN_PROJECT'):
+                LocalClient(self.state,str(self.root/'different.db')).call('open_project',[str(self.root),'Denied'])
+            self.assertFalse((self.root/'different.db').exists())
+        finally:
+            LocalClient(self.state,next(iter(registered))).call('shutdown')
+            thread.join(5)
 
     def test_second_controller_cannot_own_same_state_directory(self):
         self.start_service()

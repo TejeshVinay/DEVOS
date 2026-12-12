@@ -29,6 +29,8 @@ class IPCError(RuntimeError):
     def __init__(self,message,*,confirmed=False):
         super().__init__(message)
         self.confirmed = confirmed
+        self.code, _, self.detail = message.partition(':')
+        self.detail = self.detail.strip()
 
 
 def _wire(value):
@@ -169,7 +171,13 @@ class CommandReceipts:
 class ControllerService:
     def __init__(self,state_dir,projects,owner_db):
         self.state_dir = Path(state_dir).resolve()
-        self.projects = {key:Path(path).resolve() for key,path in projects.items()}
+        self.projects = {}
+        for key,path in projects.items():
+            identity=os.path.normcase(key)
+            resolved=Path(path).resolve()
+            if identity in self.projects and self.projects[identity] != resolved:
+                raise IPCError('PROJECT_ALIAS_CONFLICT')
+            self.projects[identity]=resolved
         self.owner_db = Path(owner_db).resolve()
         self.ready = Event()
         self.stopping = False
@@ -178,8 +186,11 @@ class ControllerService:
         if not isinstance(request,dict) or request.get('instance') != self.instance:
             raise IPCError('STALE_CONTROLLER')
         project, method = request.get('project'), request.get('method')
-        if project not in self.projects:
-            raise IPCError('UNKNOWN_PROJECT')
+        identity=os.path.normcase(project) if isinstance(project,str) else None
+        if identity not in self.projects:
+            registered=', '.join(str(path) for path in list(self.projects.values())[:5])
+            raise IPCError(f'UNKNOWN_PROJECT: Requested database: {project}. Registered databases: {registered}. '
+                           'Use the same --db path for serve and tui, or restart the controller with the intended database.')
         if method == 'shutdown':
             self.stopping = True
             return dict(ok=True,result={'stopping':True})
@@ -191,7 +202,7 @@ class ControllerService:
         key = request.get('id')
         if not isinstance(key,str) or not 1 <= len(key) <= 128:
             raise IPCError('INVALID_COMMAND_ID')
-        api = ControllerAPI(self.projects[project],owner_db=self.owner_db)
+        api = ControllerAPI(self.projects[identity],owner_db=self.owner_db)
         operation = lambda: getattr(api,method)(*args,**kwargs)
         if method in WRITES:
             return self.receipts.execute(key,[project,method,args,kwargs],operation)
@@ -225,7 +236,8 @@ class ControllerService:
                             request_id = request.get('id') if isinstance(request,dict) else None
                             response = self._dispatch(request)
                         except (IPCError,ValueError,TypeError,KeyError,OSError,EOFError,RecursionError,ControllerError,RosterError,sqlite3.Error) as exc:
-                            response = dict(ok=False,error=str(exc)[:150] if isinstance(exc,IPCError) else 'REQUEST_FAILED')
+                            response = (dict(ok=False,error=exc.code[:150],detail=exc.detail[:4000])
+                                        if isinstance(exc,IPCError) else dict(ok=False,error='REQUEST_FAILED'))
                         response.update(instance=self.instance,id=request_id)
                         try:
                             packet = _sign(self.key,'response',response)
@@ -310,7 +322,8 @@ class RemoteController:
                     db.execute('DELETE FROM pending_intent WHERE digest=? AND id=?',(fingerprint,command_id))
             # Retain uncertain intent, so a later client uses the original ID.
             # Server receipts either return the original result or block replay.
-            raise BlockedError('CONTROLLER_UNAVAILABLE',str(exc)[:500]) from exc
+            code=exc.code if isinstance(exc,IPCError) else 'CONTROLLER_UNAVAILABLE'
+            raise BlockedError(code,str(exc)[:4000]) from exc
 
     def snapshot(self):
         from .readmodel import ProjectSnapshot
