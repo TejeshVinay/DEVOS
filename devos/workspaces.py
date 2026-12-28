@@ -85,9 +85,10 @@ def provision_workspace(root, source, session_id, base_sha) -> Workspace:
     return resume_workspace(root, session_id, base_sha)
 
 
-def resume_workspace(root, session_id, base_sha) -> Workspace:
+def resume_workspace(root, session_id, base_sha, *, expected_head=None) -> Workspace:
     """Validate the existing detached checkout without touching its index or files."""
     w = _layout(root, session_id, base_sha)
+    head = expected_head or base_sha
     manifest = _local_path(w.clone.parent / 'workspace.json')
     try:
         record = json.loads(manifest.read_text(encoding='utf-8'))
@@ -104,8 +105,8 @@ def resume_workspace(root, session_id, base_sha) -> Workspace:
                 or Path(_local_path(admin / 'gitdir').read_text(encoding='utf-8').rstrip()) != dotgit
                 or Path(os.fsdecode(_git(w.worktree, 'rev-parse', '--path-format=absolute',
                                           '--git-common-dir').rstrip())) != w.clone
-                or _local_path(admin / 'HEAD').read_text(encoding='ascii').strip() != base_sha
-                or _git(w.worktree, 'rev-parse', '--verify', 'HEAD^{commit}').strip() != base_sha.encode()):
+                or _local_path(admin / 'HEAD').read_text(encoding='ascii').strip() != head
+                or _git(w.worktree, 'rev-parse', '--verify', 'HEAD^{commit}').strip() != head.encode()):
             raise WorkspaceError('worktree ownership or pinned HEAD mismatch')
     except (OSError, ValueError) as exc:
         raise WorkspaceError('invalid worktree metadata') from exc

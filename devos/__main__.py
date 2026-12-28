@@ -44,6 +44,7 @@ def main():
     snapshot = commands.add_parser("snapshot", help="show the controller snapshot")
     snapshot.add_argument("--json", action="store_true")
     commands.add_parser("init")
+    commands.add_parser("council", help="start Council React, the meeting gateway and OpenCode delivery")
     terminal=commands.add_parser("tui")
     terminal.add_argument('--controller-state',type=Path,help='connect to an explicitly started local controller')
     web=commands.add_parser('web',help='open the local FastAPI/browser meeting interface')
@@ -78,6 +79,10 @@ def main():
     local.add_argument("task")
     local.add_argument("candidate")
     args = parser.parse_args()
+    if args.command == "council":
+        from .council_live import main as launch_council
+        launch_council()
+        return
     if args.command=='web':
         from .api.app import serve_web
         serve_web(args.controller_state,args.port)

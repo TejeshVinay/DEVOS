@@ -1,5 +1,12 @@
 # DevOS implementation status
 
+## Council to OpenCode
+
+- The private Council gateway now exposes an OpenCode Plan tab. The controller records exact artifact approvals and plan revisions, validates the task graph and scopes, and schedules the head of each domain worklist against completed task commits.
+- The local delivery path creates one native session and detached worktree per domain. It checks changes and commands, pauses for integration approval, then combines domain heads in a fresh worktree and checks the preview. See `docs/COUNCIL_LIVE_GUIDE.md`.
+- Offline evidence includes a three-developer Council meeting, checkpoint recovery, approval invalidation, four tasks across two domains, a separate integration worker and a real localhost HTTP preview with scripted model responses. The browser passed document and plan approval with the scripted provider. OpenCode 2.1.4 session creation and SSE connection were probed locally. Native coding and live command output require a separate operator-approved run.
+- Live Council run `greeting-handoff-greeting-96443e3d` completed on 2026-12-28 with three developers. The PRD, technical approach and design passed 12 deterministic checks. One discussion reply failed JSON validation. The saved usage lists 27 validated calls, including one product and one technical synthesis call. No product questions were raised.
+
 ## FastAPI browser frontend increment
 
 - New launch: `devos.cmd web`; see `docs/WEB_GUIDE.md`. FastAPI/Pydantic backend serves vanilla HTML/CSS/JavaScript and uses the existing persistent controller through a shared application gateway. Start/Resume are explicit paid-work actions; loading/saving/polling is not inference.

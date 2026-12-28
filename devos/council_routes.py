@@ -1,0 +1,150 @@
+"""Local Council-only endpoints, behind the launch cookie and same-origin middleware."""
+import asyncio
+import subprocess
+
+from contextlib import asynccontextmanager
+from fastapi import APIRouter, HTTPException, Request
+from pydantic import BaseModel, ConfigDict, Field
+
+from .council_delivery import Delivery
+from .council_plan import Plan, schedule
+from .opencode_planner import OpenCodePlanner, available_models
+from .local_run import MODEL
+
+
+class Action(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    run: str
+    identity: str = ""
+    document: str = ""
+    feedback: str = Field(default="", max_length=4000)
+    model: str = MODEL
+    revision: int = 0
+    domain: str = ""
+    task: str = ""
+    request: str = ""
+    resources: list[str] = []
+    decision: str = ""
+
+
+def register(app, settings):
+    controller = settings.handoff
+    delivery = None
+    planning = asyncio.Lock()
+    planning_errors = {}
+    router = APIRouter()
+
+    def start_delivery(meeting, identity, *, recover=False):
+        nonlocal delivery
+        if delivery and delivery.thread.is_alive():
+            raise ValueError("Another delivery is active")
+        state = controller.authorize(meeting, identity, dispatch=not recover, recover=recover)
+        delivery = Delivery(controller, meeting, state)
+        delivery.thread.start()
+
+    def current(request):
+        run = request.app.state.hub.get(settings.workspace_id)
+        if run.state == "awaiting_artifact_review":
+            return run, run.meeting_dir
+        return run, controller.latest() if run.state == "idle" else None
+
+    def snapshot(request):
+        run, meeting = current(request)
+        if not meeting:
+            return {"status": run.state}
+        state = controller.read(meeting)
+        state["status"] = "review"
+        state["planning"] = planning.locked()
+        state["planningError"] = planning_errors.get(meeting)
+        execution = state["execution"]
+        if execution:
+            if (not delivery or delivery.meeting != meeting) and execution["status"] != "blocked":
+                execution.update(status="interrupted", preview=None)
+            if state["plan"]["stale"]:
+                execution["preview"] = None
+            plan = Plan.model_validate(state["plan"]["work"])
+            running = {worker.get("task") for worker in execution["workers"].values()
+                       if worker.get("status") == "running"}
+            execution["queue"] = schedule(plan, execution["completed"], running)
+        return state
+
+    @router.get("/devos/plan")
+    async def read(request: Request):
+        try:
+            return snapshot(request)
+        except (ValueError, OSError) as exc:
+            raise HTTPException(409, str(exc)) from exc
+
+    @router.get("/devos/models")
+    async def models():
+        try:
+            return await asyncio.to_thread(available_models)
+        except (OSError, ValueError, subprocess.SubprocessError) as exc:
+            raise HTTPException(503, "Could not list OpenCode models") from exc
+
+    @router.post("/devos/plan/{action}")
+    async def change(request: Request, action: str, body: Action):
+        nonlocal delivery
+        run, meeting = current(request)
+        try:
+            if not meeting or controller.read(meeting)["run"] != body.run:
+                raise ValueError("Meeting changed")
+            if action == "approve-document":
+                controller.approve(meeting, body.document, body.identity)
+            elif action == "propose":
+                if planning.locked():
+                    raise ValueError("A proposal is already running")
+                async with planning:
+                    planning_errors.pop(meeting, None)
+                    try:
+                        if body.model != MODEL and body.model not in await models():
+                            raise ValueError("Select an available OpenCode model")
+                        await controller.propose(meeting, OpenCodePlanner(body.model), body.feedback, body.revision)
+                    except (ValueError, OSError) as exc:
+                        planning_errors[meeting] = str(exc)
+                        raise
+            elif action == "approve-plan":
+                controller.authorize(meeting, body.identity)
+            elif action in ("dispatch", "recover"):
+                start_delivery(meeting, body.identity, recover=action == "recover")
+            elif (not delivery or delivery.meeting != meeting or not delivery.thread.is_alive()
+                  or delivery.item["id"] != body.identity):
+                raise ValueError("No matching active run")
+            elif action == "stop":
+                delivery.failed.set()
+            elif action == "integrate":
+                if controller.read(meeting)["execution"]["status"] != "awaiting integration":
+                    raise ValueError("All tasks must pass first")
+                delivery.update(integrate=True)
+            elif action in ("permission", "message"):
+                worker = delivery.workers.get(body.domain)
+                if not worker:
+                    raise ValueError("Unknown worker")
+                if action == "message":
+                    worker.message(body.task, body.feedback)
+                else:
+                    await asyncio.to_thread(worker.decide, body.request, body.resources, body.decision)
+            else:
+                raise ValueError("Unknown action")
+            return snapshot(request)
+        except (OSError, ValueError) as exc:
+            raise HTTPException(409, str(exc)) from exc
+
+    # The gateway's SPA mount is a catch-all. Register the controller before it.
+    app.router.routes[:0] = router.routes
+
+    lifespan = app.router.lifespan_context
+
+    @asynccontextmanager
+    async def supervised_lifespan(application):
+        async with lifespan(application):
+            try:
+                if getattr(settings, "recover_plan", None):
+                    start_delivery(controller.latest(), settings.recover_plan, recover=True)
+                yield
+            finally:
+                if delivery:
+                    delivery.failed.set()
+                    await asyncio.to_thread(delivery.thread.join, 15)
+
+    app.router.lifespan_context = supervised_lifespan

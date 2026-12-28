@@ -8,6 +8,10 @@ import sys
 
 def secure_browser_app(app, settings):
     from fastapi.responses import HTMLResponse, JSONResponse
+    from .council_plan import CouncilController
+    settings.handoff = CouncilController(settings.data_dir)
+    from .council_routes import register
+    register(app, settings)
     origin=f'http://127.0.0.1:{settings.port}'
     used=False
     cookie=secrets.token_urlsafe(32)
@@ -26,7 +30,10 @@ def secure_browser_app(app, settings):
             response.set_cookie('council_session',cookie,httponly=True,samesite='strict')
         else:
             if request.method=='POST' and (request.headers.get('origin')!=origin or not request.headers.get('content-type','').startswith('application/json')): return denied()
-            if secrets.compare_digest(request.cookies.get('council_session',''),cookie):
+            authenticated = secrets.compare_digest(request.cookies.get('council_session',''),cookie)
+            if request.url.path.startswith('/devos/') and not authenticated:
+                return denied(401)
+            if authenticated:
                 request.scope['headers']=[(k,v) for k,v in request.scope['headers'] if k!=b'authorization']+[(b'authorization',f'Bearer {settings.token}'.encode())]
             response=await call_next(request)
         response.headers['Referrer-Policy']='no-referrer'
@@ -37,7 +44,14 @@ def secure_browser_app(app, settings):
     return app
 
 
-def main():
+def meeting_settings():
+    from meetings.config import load_settings
+    return replace(load_settings(env_file=Path(__file__).resolve().parents[1]/'.env'),
+                   max_concurrency=3, max_attempts=1, max_quota_waits=0, allow_paid_retries=False,
+                   conversation_max_turns=9, max_output_tokens=32768, max_turn_tokens=8192)
+
+
+def configure():
     root=Path(__file__).resolve().parents[1]
     council=root/'engineering-council-main'
     sys.path.insert(0,str(council))
@@ -50,19 +64,21 @@ def main():
     # No inherited alternate provider key; OpenRouter resolves its own variable.
     os.environ['LLM_API_KEY']=os.environ['OPENROUTER_API_KEY']
     os.environ['COUNCIL_RUNLOG']='off'
+    return root, council
+
+
+def main(recover_plan=None):
+    root, council = configure()
     from gateway.app import create_app
     from gateway.config import GatewaySettings
     from gateway.runner import Deps
-    from meetings.config import load_settings
     from meetings.llm_client import connect
     static=council/'frontend'/'agentic-scrum-control-plane'/'dist'
     if not (static/'index.html').exists(): raise RuntimeError('Build the Council frontend in live mode first; see docs/COUNCIL_LIVE_GUIDE.md')
     settings=GatewaySettings(meetings_only=True,meeting_team_size=3,memory=False,a2a=False,unattended=False,
                              token=secrets.token_urlsafe(32),cors_origins=(),static_dir=static,
                              output_dir=root/'.devos'/'council-output',data_dir=root/'.devos'/'council-gateway')
-    def meeting_settings():
-        return replace(load_settings(env_file=root/'.env'),max_concurrency=3,max_attempts=1,max_quota_waits=0,allow_paid_retries=False,
-                       conversation_max_turns=9,max_output_tokens=16384,max_turn_tokens=8192)
+    settings.recover_plan = recover_plan
     app=secure_browser_app(create_app(settings,Deps(meeting_settings,connect)),settings)
     print(f'Private Council launch URL (open in a new tab): http://127.0.0.1:{settings.port}/launch/{settings.token}',flush=True)
     import uvicorn

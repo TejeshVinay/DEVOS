@@ -30,8 +30,30 @@ class NoRedirect(HTTPRedirectHandler):
 
 
 @contextmanager
+def background_service(work):
+    """Use OpenCode's own authenticated CLI connection, scoped to this workspace."""
+    env = {k: v for k, v in os.environ.items()
+           if k.upper() not in {"OPENROUTER_API_KEY", "LLM_API_KEY", "OPENCODE_PASSWORD"}}
+    exe = str(binary())
+
+    def api(path, payload=None, timeout=8):
+        args = [exe, "api", "GET" if payload is None else "POST", path]
+        if payload is not None:
+            args.extend(["--data", json.dumps(payload, ensure_ascii=False)])
+        result = subprocess.run(args, cwd=work, env=env, capture_output=True, timeout=timeout)
+        if result.returncode:
+            raise ValueError(f"OpenCode background service failed for {path}")
+        return json.loads(result.stdout) if result.stdout.strip() else None
+
+    yield api, None
+
+
+@contextmanager
 def server(work):
+    env = {key: value for key, value in os.environ.items()
+           if key.upper() not in {"OPENROUTER_API_KEY", "LLM_API_KEY", "OPENCODE_PASSWORD"}}
     proc = subprocess.Popen([str(binary()), "serve", "--hostname", "127.0.0.1", "--port", "0"],
+                            env=env,
                             cwd=work, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                             stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
     lines = Queue()
@@ -48,12 +70,15 @@ def server(work):
         if not re.fullmatch(r"http://127\.0\.0\.1:\d+", url) or not password:
             raise ValueError("Unrecognized OpenCode startup handshake")
         token = base64.b64encode(("opencode:" + password).encode()).decode()
-        def api(path, payload=None, timeout=8):
+        def request(path, payload=None, timeout=8):
             req = Request(url + path, data=json.dumps(payload).encode() if payload is not None else None,
                           headers={"Authorization":"Basic " + token, "Content-Type":"application/json"})
-            with build_opener(ProxyHandler({}), NoRedirect()).open(req,timeout=timeout) as response:
+            return build_opener(ProxyHandler({}), NoRedirect()).open(req,timeout=timeout)
+        def api(path, payload=None, timeout=8):
+            with request(path, payload, timeout) as response:
                 raw = response.read()
                 return json.loads(raw) if raw else None
+        api.events = lambda: request("/api/event", timeout=10)
         def open_client(sid):
             env = dict(os.environ, OPENCODE_PASSWORD=password)
             subprocess.Popen([str(binary()),"--server",url,"--session",sid],
