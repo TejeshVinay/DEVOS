@@ -8,20 +8,22 @@ from textual.widgets import Input, TextArea, Static, Button
 class ProjectSetup(ModalScreen):
     DEFAULT_CSS='''
     ProjectSetup { align: center middle; }
-    #project-setup { width: 82; max-width: 95%; height: auto; max-height: 95%; padding: 1 2; border: solid #58a6ff; background: #161b22; }
+    #project-setup { width: 82; max-width: 95%; height: 90%; max-height: 34; padding: 1 2; border: solid #58a6ff; background: #161b22; }
+    #project-fields { height: 1fr; }
     #project-description { height: 5; }
     #setup-error { color: #f85149; height: auto; }
     #project-actions { height: 3; }
     '''
     def compose(self):
-        with VerticalScroll(id='project-setup'):
+        with Vertical(id='project-setup'):
             yield Static('DevOS · Start a project')
-            yield Static('Project name'); yield Input(id='project-name')
-            yield Static('Existing project folder'); yield Input(str(Path.cwd()),id='project-location')
-            yield Static('Description / product brief'); yield TextArea(id='project-description')
-            yield Static('Related files · paths separated by | (optional)'); yield Input(id='project-attachments')
-            yield Static('Git repository URL · metadata only, no automatic clone/push'); yield Input(id='project-repo')
-            yield Static('Starts external API meeting calls. No coding workers are launched.')
+            with VerticalScroll(id='project-fields'):
+                yield Static('Project name'); yield Input(id='project-name')
+                yield Static('Existing project folder'); yield Input(str(Path.cwd()),id='project-location')
+                yield Static('Description / product brief'); yield TextArea(id='project-description')
+                yield Static('Related files · paths separated by | (optional)'); yield Input(id='project-attachments')
+                yield Static('Git repository URL · metadata only, no automatic clone/push'); yield Input(id='project-repo')
+                yield Static('Starts external API meeting calls. No coding workers are launched.')
             yield Static('',id='setup-error',markup=False)
             with Horizontal(id='project-actions'):
                 yield Button('Save & start meeting',id='start-meeting',variant='primary')

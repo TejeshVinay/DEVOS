@@ -1,5 +1,9 @@
 # Persistent local controller
 
+## Browser interface (current development entry point)
+
+Use `.\devos.cmd web` and open its private printed URL in a fresh tab. The FastAPI/Pydantic backend connects to this same controller; meetings, questions, artifact approvals and recovery are shared application operations, not a second model loop. See [WEB_GUIDE.md](WEB_GUIDE.md) for installation, security, workflow and test evidence. TUI feature work is deferred; the historical terminal instructions below remain available.
+
 ## Artifacts-first meeting workflow (new default entry point)
 
 From the DevOS repository, run:
@@ -23,6 +27,8 @@ DEVOS_MEETING_MODEL=google/gemini-4-argon
 ```
 
 Never paste a key into the TUI, artifacts, task descriptions or source control. No API call is made merely by opening the terminal. API-backed developer identities and a distinct orchestrator produce independent understanding, skill-lens proposals, peer discussion, questions, reconsideration, decisions, specifications and individual review. Validated documents appear as PRD.md, Technical_Approach.md, Design.md, minutes.md and verification_report.md. This is a Council-inspired implementation using the existing Python standard library; the reference package is not imported and no extra dependency installation is needed.
+
+In compact terminals, the project fields scroll but **Save & start meeting** stays visible beneath them. After submission, the meeting transcript takes the available space; an in-flight provider call has an explicit waiting message. Errors appear at the top. **Meeting** shows the shared transcript; Orchestrator/D1/D2/D3 filter it by participant. Artifact controls stay collapsed until documents exist: expand **Artifacts** to view/edit/approve them.
 
 Use **Send / answer** to answer the first pending agent question, or to introduce a human insight/question when none is pending. This pauses the whole run. Answers do not silently resume work: press **Resume** explicitly. While a provider request is in flight, the UI says PAUSING until its outcome settles; it cannot retract tokens already billed. Stale results cannot advance the newer run epoch.
 

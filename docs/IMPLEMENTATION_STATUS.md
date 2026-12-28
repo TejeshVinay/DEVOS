@@ -1,6 +1,17 @@
 # DevOS implementation status
 
+## FastAPI browser frontend increment
+
+- New launch: `devos.cmd web`; see `docs/WEB_GUIDE.md`. FastAPI/Pydantic backend serves vanilla HTML/CSS/JavaScript and uses the existing persistent controller through a shared application gateway. Start/Resume are explicit paid-work actions; loading/saving/polling is not inference.
+- Added `api/`, `application/`, `web/static/`; moved external client/config into `providers/` and stage contracts/rendering into `meetings/`, retaining compatibility exports. Storage/IPC/run-control extraction remains incremental; no runtime data migration or wholesale rewrite.
+- Focused verification: 5 web tests PASS (0.833s); 3 provider tests PASS (0.016s); 2 Council validation tests PASS (0.001s); pip check reports no broken requirements. FastAPI/Pydantic coexist with the installed Textual package. TestClient emits an upstream httpx deprecation warning.
+- Actual browser with disposable fake-provider controller: save -> explicit start -> question -> answer/resume -> 5 artifacts -> 3 individual approvals; reload preserved state; 390px layout had no horizontal overflow; HTML-looking text did not execute. After restarting the test server, fresh page reported zero console errors.
+- One scoped review found 3 important issues: transient retry poisoning, stale polling overwriting accepted mutations, selectors changing while busy. Reproduced and fixed using focused HTTP/browser regressions. No additional live provider calls or full-suite campaign. Historical live artifact acceptance remains incomplete.
+- Existing uncommitted compact-TUI fixes and owner plan copy are preserved, not included as completed web work.
+
 ## Hybrid orchestration M1 — connected implementation, live acceptance incomplete
+
+Compact-terminal follow-up: reproduced an offscreen setup-submit button (bottom row 31 in an 80x24 terminal) and a zero-height meeting activity pane. Moved setup actions outside the scrolling fields, hid/collapsed empty artifact controls, reserved transcript space, added in-flight provider status and visible error placement, and kept participant inspection in the visible transcript. Added compact-layout regressions and a participant-filter assertion; final regression verification is in progress. No additional paid API call was made for this fix.
 
 - Plan: `C:/Users/tejes/.opencode/plan/2026-12-12-devos-hybrid-orchestration-e2e.md`, scoped to tasks 1–9. Meetings now use external API participants and a dedicated LLM orchestrator; native OpenCode sessions are reserved for later task implementation. Direct Windows host coding is the owner's chosen future mode; Docker/WSL are not prerequisites for this architecture.
 - Project-path crash fix committed as `0f40f18`; observed 124 application tests passing in 86.993 seconds after the fix.

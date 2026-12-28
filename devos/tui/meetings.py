@@ -4,7 +4,7 @@ from pathlib import Path
 
 from textual.app import App, ComposeResult
 from textual.containers import Horizontal, VerticalScroll
-from textual.widgets import Button, Static, TextArea, ListView, ListItem, Label
+from textual.widgets import Button, Static, TextArea, ListView, ListItem, Label, Collapsible
 
 from ..ipc import OperatorClient, ensure_controller
 from .project_setup import ProjectSetup
@@ -13,15 +13,17 @@ from .project_setup import ProjectSetup
 class MeetingsApp(App):
     TITLE='DevOS'
     CSS='''
-    Screen { background: #0d1117; color: #c9d1d9; }
+    Screen { background: #0d1117; color: #c9d1d9; overflow-y: auto; }
     #title { height: 2; padding: 0 2; background: #161b22; }
     #run-status { height: auto; max-height: 8; padding: 0 2; color: #d29922; }
-    #activity-scroll { height: 1fr; border: solid #30363d; }
+    #activity-scroll { height: 1fr; min-height: 5; border: solid #30363d; }
     #activity { height: auto; padding: 1 2; }
     #artifact-list { height: 7; border: solid #30363d; }
-    #artifact-preview { height: 10; }
-    #human-input { height: 4; }
+    #artifact-pane { display: none; height: auto; }
+    #artifact-preview { height: 6; }
+    #human-input { height: 3; }
     .actions { height: 3; }
+    .actions Button { min-width: 6; width: auto; padding: 0 1; }
     #notice { height: auto; max-height: 4; color: #f85149; }
     '''
     BINDINGS=[('ctrl+q','quit','Quit'),('ctrl+p','project','Project'),('ctrl+x','pause','Pause')]
@@ -30,32 +32,37 @@ class MeetingsApp(App):
         super().__init__()
         self.state_dir=Path(state_dir or Path(os.environ.get('LOCALAPPDATA',Path.home()/'.local/share'))/'DevOS'/'controller')
         self.bootstrap=bootstrap; self.client=None; self.project=None; self.run_snapshot=None; self.artifact=None; self.rendered=None
+        self.agent_filter=None
 
     def compose(self)->ComposeResult:
         yield Static('DevOS · API meeting team / dedicated orchestrator · coding not started',id='title',markup=False)
+        yield Static('',id='notice',markup=False)
         with Horizontal(classes='actions'):
             yield Button('Project',id='project')
-            yield Button('Continue saved run',id='continue-run')
+            yield Button('Continue',id='continue-run')
             yield Button('New meeting',id='new-run')
             yield Button('Pause',id='pause-run',variant='warning')
             yield Button('Resume',id='resume-run',variant='success')
         yield Static('No project selected',id='run-status',markup=False)
         with VerticalScroll(id='activity-scroll'):
             yield Static('',id='activity',markup=False)
-        yield ListView(id='artifact-list')
-        yield TextArea(read_only=True,id='artifact-preview')
-        with Horizontal(classes='actions'):
-            yield Button('Open in editor',id='open-artifact')
-            yield Button('Import edited artifact',id='import-artifact')
-            yield Button('Approve selected artifact',id='approve-artifact',variant='success')
+        with Collapsible(title='Artifacts · expand to view and approve',collapsed=True,id='artifact-pane'):
+            yield ListView(id='artifact-list')
+            yield TextArea(read_only=True,id='artifact-preview')
+            with Horizontal(classes='actions'):
+                yield Button('Open in editor',id='open-artifact')
+                yield Button('Import edit',id='import-artifact')
+                yield Button('Approve selected',id='approve-artifact',variant='success')
         yield Static('Question, insight or answer · Send pauses the whole run. Answer pending questions, then Resume.',markup=False)
         yield TextArea(id='human-input')
         with Horizontal(classes='actions'):
             yield Button('Send / answer',id='send-human',variant='primary')
+            yield Button('Meeting',id='view-all')
             for name in ('Orchestrator','D1','D2','D3'): yield Button(name,id='view-'+name.lower())
-        yield Static('',id='notice',markup=False)
 
-    def notice(self,text): self.query_one('#notice',Static).update(str(text))
+    def notice(self,text):
+        if self.query('#notice'):
+            self.query_one('#notice',Static).update(str(text))
 
     def on_mount(self):
         try:
@@ -84,16 +91,26 @@ class MeetingsApp(App):
                 self.run_snapshot=runs[-1]; self.notice('Existing run loaded; choose Continue or New meeting.')
             else: self.run_snapshot=self.client.start_project_run(self.project['id'])
             self.rendered=None; self.refresh_run()
-        except Exception as exc: self.notice(exc)
+        except Exception as exc:
+            self.notice(exc)
+            self.query_one('#run-status',Static).update('Meeting has not started. Resolve the error above and submit the project again.')
 
     def refresh_run(self):
-        if not self.run_snapshot or not self.project: return
+        if not self.run_snapshot or not self.project or not self.query('#run-status'): return
         try:
             state=self.client.run_state(self.project['id'],self.run_snapshot['id']); self.run_snapshot=state
             questions='\n'.join(q['speaker']+': '+q['text']+(' ['+' / '.join(q['options'])+']' if q['options'] else '') for q in state['questions'])
             stage=state['queue'][state['cursor']][0] if state['cursor']<len(state['queue']) else 'complete'
             self.query_one('#run-status',Static).update(f'{self.project["name"]} · {state["phase"]} · {state["status"]} · {stage}\n'+questions+'\n'+(state['error'] or ''))
-            self.query_one('#activity',Static).update('\n\n'.join(f'{e["speaker"]} · {e["kind"]}\n{e["text"]}' for e in state['history'][-100:]))
+            activity='\n\n'.join(f'{e["speaker"]} · {e["kind"]}\n{e["text"]}' for e in state['history'][-100:]
+                                 if self.agent_filter is None or e['speaker'].lower()==self.agent_filter)
+            if state['inflight']:
+                agent=state['queue'][state['cursor']][1]
+                activity+=f'\n\n{agent} · {stage} · waiting for the external provider response. Pause remains available.'
+            elif not activity:
+                activity='Project registered. Meeting is starting; waiting for the orchestrator to prepare the team.'
+            self.query_one('#activity',Static).update(activity)
+            self.query_one('#artifact-pane').display=bool(state['artifacts'])
             signature=[(a['name'],a['digest'],a['approved']) for a in state['artifacts']]
             if signature!=self.rendered:
                 self.rendered=signature
@@ -146,6 +163,6 @@ class MeetingsApp(App):
                     self.notice('VS Code command unavailable; use the preview or open '+result['path'])
             elif name and name.startswith('view-'):
                 who=name[5:]
-                self.query_one('#artifact-preview',TextArea).load_text('\n\n'.join(e['text'] for e in state['history'] if e['speaker'].lower()==who))
+                self.agent_filter=None if who=='all' else who
             self.refresh_run()
         except Exception as exc: self.notice(exc)
