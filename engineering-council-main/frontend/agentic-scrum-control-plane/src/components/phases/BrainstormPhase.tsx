@@ -3,6 +3,41 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Clock, Send, CheckCircle2, MessageSquare, ArrowRight } from 'lucide-react';
 import { TranscriptMessage } from '../../types';
 
+export function MeetingMessage({ msg }: { msg: TranscriptMessage }) {
+  const isDebate = msg.isDebate;
+  const isScrumMaster = msg.speakerId === 'scrum-master' || msg.speakerId === 'agent-sm';
+  return (
+  <motion.article
+    initial={{ opacity: 0, y: 4 }}
+    animate={{ opacity: 1, y: 0 }}
+    transition={{ duration: 0.18 }}
+    className={`rounded-xl border px-4 py-3 [overflow-wrap:anywhere] sm:px-5 ${
+      isScrumMaster ? 'border-[#E0DDD5] bg-[#F4F3EE]' : 'border-[#E7E6DF] bg-white'
+    }`}
+  >
+    <header className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+      <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: msg.avatarColor }} />
+      <span className="text-sm font-semibold">{msg.speakerName}</span>
+      <span className="text-xs text-[#61615D]">{msg.speakerRole}</span>
+      {isDebate && <span className="rounded bg-[#F9E9E5] px-2 py-0.5 text-xs text-[#903B2B]">divergent architectural opinions · live debate</span>}
+      <time className="ml-auto font-mono text-xs text-[#61615D]">{msg.timestamp}</time>
+    </header>
+    <p className="whitespace-pre-wrap text-[15px] leading-6 text-[#242421]">{msg.content}</p>
+
+    {/* Answered SME decision display */}
+    {msg.isQuestionForSME && msg.smeAnswered && msg.smeResponse && (
+      <div className="mt-3 p-3 rounded-lg bg-[#F4F3EE] border border-[#E7E6DF] text-xs text-[#161616]">
+        <div className="flex items-center gap-1.5 font-medium text-[#161616] mb-1">
+          <CheckCircle2 className="w-3.5 h-3.5 text-[#E60000]" />
+          <span>Decision ratified by Business SME:</span>
+        </div>
+        <p className="whitespace-pre-wrap text-sm leading-6 text-[#343D35] pl-5">{msg.smeResponse}</p>
+      </div>
+    )}
+  </motion.article>
+  );
+}
+
 interface BrainstormPhaseProps {
   transcript: TranscriptMessage[];
   onSmeSubmitDecision: (messageId: string, decision: string) => void;
@@ -58,10 +93,10 @@ export const BrainstormPhase: React.FC<BrainstormPhaseProps> = ({
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -10 }}
       transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-      className="w-full max-w-[640px] mx-auto py-10 px-4 flex flex-col"
+      className="w-full max-w-[760px] min-w-0 mx-auto py-6 px-3 sm:px-6 flex flex-col"
     >
       {/* Header bar within the phase column */}
-      <div className="flex items-center justify-between pb-6 mb-8 border-b border-[#E7E6DF]">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-4 mb-5 border-b border-[#E7E6DF]">
         <div>
           <h2 className="text-[17px] font-semibold text-[#161616] tracking-tight">
             {live ? (title ?? 'Kickoff meeting') : 'Meet 01: Architecture & Data Invariants'}
@@ -80,75 +115,11 @@ export const BrainstormPhase: React.FC<BrainstormPhaseProps> = ({
       </div>
 
       {/* Transcript Messages Stream */}
-      <div className="space-y-6">
-        {transcript.map((msg, index) => {
+      <div className="space-y-3" aria-label="Meeting messages">
+        {transcript.map((msg) => {
           // A question still waiting for you is shown once, as the decision card below; it joins the transcript when answered.
           if (live && msg.isQuestionForSME && !msg.smeAnswered) return null;
-          const isDebate = msg.isDebate;
-          const isScrumMaster = msg.speakerId === 'scrum-master';
-
-          return (
-            <React.Fragment key={msg.id}>
-              {/* Optional Debate Connector Indicator */}
-              {isDebate && (
-                <div className="flex items-center justify-center my-3">
-                  <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-[#F4F3EE] border border-[#E7E6DF] text-[11px] font-mono text-[#5B5B5B]">
-                    <span className="text-[#E60000]">⟷</span>
-                    <span>divergent architectural opinions · live debate</span>
-                  </div>
-                </div>
-              )}
-
-              {/* Message Block */}
-              <motion.div
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.25, delay: index * 0.04 }}
-                className={`group relative pl-4 border-l-2 transition-all ${
-                  isScrumMaster
-                    ? 'border-[#E60000]'
-                    : msg.isQuestionForSME
-                    ? 'border-[#161616]'
-                    : 'border-[#D5D3CA]'
-                }`}
-              >
-                {/* Speaker Header */}
-                <div className="flex items-center justify-between mb-1.5">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className="w-2 h-2 rounded-full"
-                      style={{ backgroundColor: msg.avatarColor }}
-                    />
-                    <span className="text-[13px] font-semibold text-[#161616]">
-                      {msg.speakerName}
-                    </span>
-                    <span className="text-[11px] text-[#8E8E8E] font-medium">
-                      {msg.speakerRole}
-                    </span>
-                  </div>
-                  <span className="text-[11px] font-mono text-[#8E8E8E]">
-                    {msg.timestamp}
-                  </span>
-                </div>
-
-                {/* Message Content */}
-                <p className="text-[14px] leading-[23px] text-[#161616] font-normal">
-                  {msg.content}
-                </p>
-
-                {/* Answered SME decision display */}
-                {msg.isQuestionForSME && msg.smeAnswered && msg.smeResponse && (
-                  <div className="mt-3 p-3 rounded-lg bg-[#F4F3EE] border border-[#E7E6DF] text-xs text-[#161616]">
-                    <div className="flex items-center gap-1.5 font-medium text-[#161616] mb-1">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-[#E60000]" />
-                      <span>Decision ratified by Business SME:</span>
-                    </div>
-                    <p className="italic text-[#5B5B5B] pl-5">{msg.smeResponse}</p>
-                  </div>
-                )}
-              </motion.div>
-            </React.Fragment>
-          );
+          return <MeetingMessage key={msg.meetId + "/" + msg.id} msg={msg} />;
         })}
 
         {/* SME Question Inline Card (§3.2) */}
@@ -159,7 +130,7 @@ export const BrainstormPhase: React.FC<BrainstormPhaseProps> = ({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: -8 }}
               transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-              className="mt-8 p-6 rounded-2xl bg-[#FCFCFB] border border-[#161616] shadow-xl relative overflow-hidden"
+              className="mt-5 rounded-xl border border-[#B78C49] bg-[#FFFBF1] p-4 [overflow-wrap:anywhere] sm:p-6"
             >
               {/* Subtle top indicator */}
               <div className="flex items-center gap-2 mb-3">
@@ -169,10 +140,10 @@ export const BrainstormPhase: React.FC<BrainstormPhaseProps> = ({
                 </span>
               </div>
 
-              <h3 className="text-[15px] font-semibold text-[#161616] mb-2 leading-snug">
+              <h3 className="whitespace-pre-wrap text-base font-semibold text-[#161616] mb-2 leading-snug">
                 {pendingSmeQuestion.questionContext || 'Decision requested from Business SME'}
               </h3>
-              <p className="text-xs text-[#5B5B5B] mb-5 leading-relaxed whitespace-pre-wrap">
+              <p className="text-sm text-[#484842] mb-5 leading-relaxed whitespace-pre-wrap">
                 {live
                   ? (pendingSmeQuestion.questionDetail || 'Your answer goes straight into the documents the team is writing.')
                   : 'The agent bench has converged on two implementation paths. Your guidance will be codified directly into Section 2.4 of the PRD.'}
@@ -213,7 +184,7 @@ export const BrainstormPhase: React.FC<BrainstormPhaseProps> = ({
                     }
                   }}
                   placeholder="Or enter custom directive for the agents..."
-                  className="flex-1 px-3 py-2 text-xs bg-[#F4F3EE] border border-[#E7E6DF] rounded-lg focus:outline-none focus:border-[#161616] text-[#161616]"
+                  className="min-w-0 flex-1 px-3 py-2 text-sm bg-[#F4F3EE] border border-[#E7E6DF] rounded-lg focus:outline-none focus:border-[#161616] text-[#161616]"
                 />
                 <button
                   onClick={() => customReply.trim() && handleDecision(customReply.trim())}

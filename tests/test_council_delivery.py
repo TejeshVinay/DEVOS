@@ -8,7 +8,7 @@ import sys
 import tempfile
 import time
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from urllib.request import urlopen
 
 COUNCIL = Path(__file__).resolve().parents[1] / "engineering-council-main"
@@ -18,8 +18,8 @@ from meetings.meeting import run_meeting, Reporter
 from meetings.models import MeetingInput
 from tests.meetings.fakes import FakeLLM
 
-from devos.council_delivery import Delivery
-from devos.council_plan import CouncilController, Plan, schedule
+from devos.council_delivery import Delivery, Worker
+from devos.council_plan import CouncilController, Plan, requirement_details, schedule
 from devos.delivery import git
 
 
@@ -37,6 +37,62 @@ def proposal(port=8023):
     return Plan(tasks=tasks, port=port, preview=[sys.executable, "-m", "http.server", str(port),
                                                 "--bind", "127.0.0.1"],
                 regression=[[sys.executable, "-c", "open('client.txt');open('api.txt');open('index.html')"]])
+
+
+class WorkerPermissionTests(unittest.TestCase):
+    def test_automatic_edits_are_scoped_to_the_current_task(self):
+        worker = Worker.__new__(Worker)
+        worker.delivery = Mock()
+        worker.work = Path.cwd()
+        worker.sid = "ses_worker"
+        worker.path = "/api/session/ses_worker"
+        worker.granted = {}
+        worker.update = Mock()
+        request = {"id": "per_1", "sessionID": worker.sid, "action": "edit", "resources": ["src/app.ts"]}
+        worker.api = Mock(return_value={"data": [request]})
+        worker.observe(["src/app.ts"])
+        worker.observe(["src/app.ts"])
+        replies = [call.args for call in worker.api.call_args_list if call.args[0].endswith("/reply")]
+        self.assertEqual(replies, [(worker.path + "/permission/per_1/reply", {"decision": "once"})])
+        worker.api.reset_mock()
+        for changes in ({"resources": ["src/app.ts", "src/other.ts"]}, {"action": "shell"},
+                        {"sessionID": "ses_other"}, {"resources": [".env"]}):
+            worker.api.return_value = {"data": [dict(request, id="per_2", **changes)]}
+            with self.assertRaises(ValueError):
+                worker.observe(["src/app.ts"])
+        self.assertFalse(any(call.args[0].endswith("/reply") for call in worker.api.call_args_list))
+
+
+class TaskReviewTests(unittest.TestCase):
+    def test_requirement_scenarios_stay_with_their_in_scope_requirement(self):
+        prd = r"""| FR-001 | Listing | Filter by all\|active |
+| NFR-001 | Latency | Under 20 ms |
+### Deferred
+| FR-002 | Export | Later |
+## 6. Acceptance Criteria
+### FR-001 - Listing
+- **AC-001**
+  - **Then** Active items appear.
+- **AC-002**
+  - **Then** Completed items are hidden.
+### NFR-001 - Latency
+_No acceptance criteria recorded._
+## 7. Risks
+"""
+        details = requirement_details(prd)
+        self.assertEqual(set(details), {"FR-001", "NFR-001"})
+        self.assertEqual(details["FR-001"]["description"], "Filter by all|active")
+        self.assertIn("AC-002", details["FR-001"]["criteria"])
+        self.assertNotIn("Latency", details["FR-001"]["criteria"])
+        self.assertEqual(details["NFR-001"]["criteria"], "")
+
+    def test_review_flags_file_only_outcomes_and_static_checks(self):
+        task = proposal().tasks[0]
+        task.checks = [["npm", "run", "typecheck"]]
+        self.assertEqual(len(task.review_notes()), 2)
+        task.deliverable = "Reject an empty title with HTTP 422."
+        task.checks.append(["npm", "test"])
+        self.assertEqual(task.review_notes(), [])
 
 
 class DeliveryTests(unittest.TestCase):
@@ -123,7 +179,10 @@ class DeliveryTests(unittest.TestCase):
         self.inp = self.inp.model_copy(update={"repo_path": None})
         self.exercise_delivery()
 
-    def exercise_delivery(self):
+    def test_restart_after_gateway_interruption(self):
+        self.exercise_delivery(interrupt=True)
+
+    def exercise_delivery(self, interrupt=False):
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             port = sock.getsockname()[1]
@@ -136,12 +195,14 @@ class DeliveryTests(unittest.TestCase):
                             self.controller.authorize(self.meeting, identity, dispatch=True))
         self.assertEqual(git(delivery.source, "rev-parse", "HEAD"), delivery.base)
         sessions = []
+        stopped = False
 
         @contextmanager
         def native(work):
             session = {}
             messages = []
             def api(path, payload=None, timeout=8):
+                nonlocal stopped
                 if path == "/api/session":
                     session.update(payload, id="ses_" + work.parent.name, outcome="succeeded")
                     sessions.append(session)
@@ -149,10 +210,19 @@ class DeliveryTests(unittest.TestCase):
                 if path.endswith("/prompt"):
                     messages.append({"id": str(len(messages)), "type": "assistant", "content": []})
                 if path.endswith("/prompt") and "assignment" in payload["text"]:
-                    task = json.loads(payload["text"].split("\n", 1)[1])["assignment"]["task"]
+                    assignment = json.loads(payload["text"].split("\n", 1)[1])["assignment"]
+                    task = assignment["task"]
+                    stored = json.loads((work.parent / (task["id"] + ".json")).read_text("utf8"))
+                    self.assertEqual(stored, assignment)
+                    self.assertEqual(set(stored["requirements"]), set(task["requirements"]))
+                    for details in stored["requirements"].values():
+                        self.assertTrue(details["description"])
                     if task["id"] == "client":
                         self.assertTrue((work / "contract.txt").exists())
                         self.assertFalse((work / "api.txt").exists())
+                    if interrupt and task["id"] == "connect" and not stopped:
+                        stopped = True
+                        raise ValueError("Simulated interruption before first edit")
                     if task["id"] == "connect":
                         self.assertTrue((work / "api.txt").exists())
                     (work / task["files"][0]).write_text(task["id"], encoding="utf8")
@@ -175,12 +245,23 @@ class DeliveryTests(unittest.TestCase):
 
         with patch("devos.council_delivery.server", native):
             delivery.thread.start()
+            if interrupt:
+                delivery.thread.join(20)
+                self.assertFalse(delivery.thread.is_alive())
+                with self.controller.transaction(self.meeting, "simulate gateway restart") as current:
+                    execution = current["execution"]
+                    self.assertEqual(execution["error"], "Simulated interruption before first edit")
+                    self.assertEqual(len(execution["completed"]), 3)
+                    execution.update(status="running", error=None)
+                state = self.controller.authorize(self.meeting, identity, recover=True)
+                delivery = Delivery(self.controller, self.meeting, state)
+                delivery.thread.start()
             try:
                 result = wait("awaiting integration")
                 self.assertEqual(len(result["completed"]), 4)
                 delivery.update(integrate=True)
                 result = wait("preview")
-                self.assertEqual(len(sessions), 3)
+                self.assertEqual(len(sessions), 5 if interrupt else 3)
                 with urlopen(result["preview"], timeout=2) as response:
                     self.assertEqual(response.read(), b"client")
                 self.assertEqual(git(delivery.source, "rev-parse", "HEAD"), delivery.base)

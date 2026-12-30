@@ -219,7 +219,7 @@ class WorkspaceRun:
             if getattr(self.settings, "meetings_only", False):
                 self.state = "awaiting_artifact_review"
                 self.set_phase("prd")
-                n.system(KICKOFF, "Meeting artifacts are ready for human review in OpenCode Plan.")
+                n.system(KICKOFF, "Meeting artifacts are ready for review in Documents.")
                 if hasattr(self.settings, "handoff"):
                     self.settings.handoff.read(self.meeting_dir)
                 return

@@ -57,7 +57,9 @@
 
 @media (max-width: 700px) {
   .deck-shell aside.w-\[64px\] {
-    display: none;
+    width: 100%;
+    padding-block: 4px;
+    border-bottom: 1px solid #e2e0d9;
   }
 }
 
@@ -146,3 +148,15 @@
   }
 }
 
+
+@media (max-height: 640px) {
+  .phase-spine {
+    overflow-y: auto;
+    overflow-x: hidden;
+    width: 112px;
+  }
+
+  .phase-spine .phase-return {
+    left: 4px;
+  }
+}

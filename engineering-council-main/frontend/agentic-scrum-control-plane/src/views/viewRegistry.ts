@@ -1,7 +1,7 @@
 import { lazy } from 'react';
 import { GenUIView } from './GenUIView/GenUIView';
 
-export type WorkspaceMode = 'genui' | 'control-plane' | 'standup' | 'opencode';
+export type WorkspaceMode = 'genui' | 'control-plane' | 'standup';
 
 type ViewComponent = React.ComponentType | React.LazyExoticComponent<React.ComponentType>;
 
@@ -15,12 +15,12 @@ const LazyControlPlaneView = lazy(() =>
 // The formal Scrum meetings (live and replayable) load on demand too.
 const LazyStandupView = lazy(() => import('./standup/routes/StandupRoute').then((module) => ({ default: module.StandupRoute })));
 
+export const devos = import.meta.env.VITE_DEVOS === 'true';
+
 export const VIEW_REGISTRY: Record<WorkspaceMode, { id: WorkspaceMode; label: string; Component: ViewComponent }> = {
   genui: { id: 'genui', label: 'GenUI', Component: GenUIView },
   'control-plane': { id: 'control-plane', label: 'Control Plane', Component: LazyControlPlaneView },
   standup: { id: 'standup', label: 'Standup', Component: LazyStandupView },
-  opencode: { id: 'opencode', label: 'OpenCode Plan', Component: lazy(() => import('./OpenCodePlan')) },
 };
 
 export const VIEW_ORDER: WorkspaceMode[] = ['genui', 'control-plane', 'standup'];
-if (import.meta.env.VITE_DEVOS === 'true') VIEW_ORDER.push('opencode');

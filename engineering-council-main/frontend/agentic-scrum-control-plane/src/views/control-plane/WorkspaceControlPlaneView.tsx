@@ -1,4 +1,6 @@
 import { useWorkspace } from '../../state/WorkspaceProvider';
+import { useMeetingTranscript } from '../GenUIView/useMeetingTranscript';
+import { deliveryPhase, useCouncilPlan } from '../../state/CouncilPlan';
 import ControlPlaneView from './ControlPlaneView';
 
 /**
@@ -6,10 +8,13 @@ import ControlPlaneView from './ControlPlaneView';
  * that injects store state into the view; the view itself stays props-driven.
  */
 export function WorkspaceControlPlaneView() {
-  const { snapshot, executeCommand, live, repository } = useWorkspace();
+  const { executeCommand, live, repository } = useWorkspace();
+  const { snapshot, archived } = useMeetingTranscript();
+  const phaseId = deliveryPhase(useCouncilPlan()?.state) ?? (archived ? 'prd' : snapshot.phaseId);
+  const workspace = { ...snapshot, phaseId };
   return (
     <div className="deck-shell">
-      <ControlPlaneView workspaceSnapshot={snapshot} executeCommand={executeCommand} live={live} memoryApi={repository.memory} />
+      <ControlPlaneView workspaceSnapshot={workspace} executeCommand={executeCommand} live={live} memoryApi={repository.memory} />
     </div>
   );
 }

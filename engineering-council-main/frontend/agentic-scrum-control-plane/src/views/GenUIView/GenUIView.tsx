@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import type { Agent, ArtifactFile, PhaseId, Skill, TranscriptMessage } from '../../types';
+import type { Agent, ArtifactFile, PhaseId, Skill } from '../../types';
 import { TopBar } from '../../components/TopBar';
-import { Spine } from '../../components/Spine';
+import { Spine, PHASES } from '../../components/Spine';
 import { KickoffPhase } from '../../components/phases/KickoffPhase';
 import { BrainstormPhase } from '../../components/phases/BrainstormPhase';
 import { PRDPhase } from '../../components/phases/PRDPhase';
@@ -15,8 +15,10 @@ import { PRDReview } from '../../components/phases/PRDReview';
 import { ReviewLive } from '../../components/phases/ReviewLive';
 import { ShipLive } from '../../components/phases/ShipLive';
 import { ToastCaption } from '../../components/common/ToastCaption';
+import { deliveryPhase, useCouncilPlan } from '../../state/CouncilPlan';
 import { useWorkspace } from '../../state/WorkspaceProvider';
-import { selectAnswers, selectOpenQuestions } from '../../domain/selectors';
+import { selectOpenQuestions } from '../../domain/selectors';
+import { useMeetingTranscript } from './useMeetingTranscript';
 import { buildLiveGraph } from './liveGraph';
 
 function toGenUIStatus(status: string): Agent['status'] {
@@ -27,29 +29,23 @@ function toGenUIStatus(status: string): Agent['status'] {
 }
 
 /**
- * Demo-narrative flags that the canonical seed mapping drops (the shared
- * message model carries no UI-only fields) and this view restores for its
- * known seed messages. If the seed ids ever change, the GenUIView
- * SME-checkpoint test fails loudly instead of stranding the user with no
- * way to advance past brainstorm.
- */
-const SEED_SME_QUESTION_ID = 'msg-06';
-const SEED_SME_QUESTION_CONTEXT = 'Architecture Decision: Should we mandate Redis pub/sub with partitioned Postgres sessions for sub-50ms sync, or defer to SQLite/Local WAL for single-tenant airgap compliance?';
-const SEED_DEBATE_MESSAGE_ID = 'msg-04';
-// The demo seed reuses message ids across meets (pre-existing seed quirk),
-// so flags are scoped to the GenUI meet to avoid tagging the twin.
-const GENUI_MEET_ID = 'meet-01';
-
-/**
  * GenUI view. All workspace data comes from the shared snapshot;
  * only navigation, overlays, and presentational flags stay local.
  */
+const CouncilWorkspace = React.lazy(() => import('../../components/council/CouncilWorkspace'));
+
 export function GenUIView() {
+  const council = import.meta.env.VITE_DEVOS === 'true';
+  const delivery = useCouncilPlan()?.state;
   const { snapshot, executeCommand, live } = useWorkspace();
   const workspaceId = snapshot.workspaceId;
 
-  const currentActivePhase = snapshot.phaseId as PhaseId;
-  const [viewingPhase, setViewingPhase] = useState<PhaseId>(() => snapshot.phaseId as PhaseId);
+  const [smeOverlay, setSmeOverlay] = useState<Record<string, { smeAnswered: boolean; smeResponse: string }>>({});
+  const { snapshot: meetingSnapshot, transcript, archived, meetingTitle } = useMeetingTranscript(smeOverlay);
+  const [newProject, setNewProject] = useState(false);
+  const currentActivePhase: PhaseId = newProject ? 'kickoff' : deliveryPhase(delivery) ?? (archived ? 'prd' : snapshot.phaseId);
+  const reviewing = council && !newProject && (currentActivePhase === 'prd' || archived || !!delivery?.run);
+  const [viewingPhase, setViewingPhase] = useState<PhaseId>(currentActivePhase);
   const [completedPhases, setCompletedPhases] = useState<PhaseId[]>([]);
   const [autoPlay, setAutoPlay] = useState<boolean>(true);
   const [playbackSpeed, setPlaybackSpeed] = useState<number>(1);
@@ -58,7 +54,6 @@ export function GenUIView() {
   const [addedAgents, setAddedAgents] = useState<Agent[]>([]);
   const [removedAgentIds, setRemovedAgentIds] = useState<string[]>([]);
   const [addedSkills, setAddedSkills] = useState<Skill[]>([]);
-  const [smeOverlay, setSmeOverlay] = useState<Record<string, { smeAnswered: boolean; smeResponse: string }>>({});
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const previousPhase = useRef<PhaseId>(currentActivePhase);
 
@@ -74,9 +69,10 @@ export function GenUIView() {
     timers.current.forEach((timer) => clearTimeout(timer));
   }, []);
 
+  const roster = reviewing ? meetingSnapshot.agents : snapshot.agents;
   const agents: Agent[] = useMemo(() => {
     const removed = new Set(removedAgentIds);
-    const base = snapshot.agents
+    const base = roster
       .filter((agent) => !removed.has(agent.id))
       .map((agent): Agent => ({
         id: agent.id,
@@ -91,7 +87,7 @@ export function GenUIView() {
         terminal: agent.terminal,
       }));
     return [...base, ...addedAgents.filter((agent) => !removed.has(agent.id))];
-  }, [snapshot.agents, addedAgents, removedAgentIds]);
+  }, [roster, addedAgents, removedAgentIds]);
 
   const skills: Skill[] = useMemo(() => [
     ...snapshot.skills.map((skill): Skill => ({
@@ -103,52 +99,12 @@ export function GenUIView() {
     ...addedSkills,
   ], [snapshot.skills, addedSkills]);
 
-  const answers = useMemo(() => selectAnswers(snapshot), [snapshot]);
   const openQuestions = useMemo(() => selectOpenQuestions(snapshot), [snapshot]);
   const documentQuestion = openQuestions.find((message) => message.question?.kind === 'documents');
 
-  const transcript: TranscriptMessage[] = useMemo(() => {
-    const avatarBySender = new Map(snapshot.agents.map((agent) => [agent.id, agent.avatarColor ?? '#5B5B5B']));
-    const roleBySender = new Map(snapshot.agents.map((agent) => [agent.id, agent.role]));
-    // With a real backend the human's answers and the decision cards for documents and approvals are shown where they belong (the question card,
-    // the document review, the decisions panel), not as lines in the meeting transcript.
-    const shown = live
-      ? snapshot.messages.filter((message) => message.kind !== 'answer' && !(message.question && message.question.kind !== 'meeting'))
-      : snapshot.messages;
-    return shown.map((message): TranscriptMessage => {
-      const question = message.kind === 'question' ? message.question : undefined;
-      const answer = question ? answers.get(question.id) : undefined;
-      const flags = live
-        ? question
-          ? {
-              isQuestionForSME: true,
-              questionContext: message.text,
-              questionDetail: question.context,
-              questionId: question.id,
-              questionOptions: question.options,
-              questionRecommended: question.recommended,
-              smeAnswered: answer !== undefined,
-              smeResponse: answer ?? '',
-            }
-          : {}
-        : {
-            ...(message.id === SEED_SME_QUESTION_ID && message.meetId === GENUI_MEET_ID ? { isQuestionForSME: true, questionContext: SEED_SME_QUESTION_CONTEXT } : {}),
-            ...(message.id === SEED_DEBATE_MESSAGE_ID && message.meetId === GENUI_MEET_ID ? { isDebate: true } : {}),
-            ...(smeOverlay[message.id] ?? {}),
-          };
-      return {
-        id: message.id,
-        meetId: message.meetId,
-        speakerId: message.senderId,
-        speakerName: message.senderName,
-        speakerRole: roleBySender.get(message.senderId) ?? 'Workspace participant',
-        avatarColor: avatarBySender.get(message.senderId) ?? '#5B5B5B',
-        timestamp: message.timestamp,
-        content: message.text,
-        ...flags,
-      };
-    });
-  }, [snapshot.messages, snapshot.agents, smeOverlay, live, answers]);
+  useEffect(() => {
+    if (snapshot.phaseId === 'brainstorm') setNewProject(false);
+  }, [snapshot.phaseId]);
 
   const documents = useMemo(() => snapshot.artifacts.filter((artifact) => ['art-prd', 'art-tech', 'art-design'].includes(artifact.id)), [snapshot.artifacts]);
   const artifactFiles: ArtifactFile[] | undefined = useMemo(
@@ -263,6 +219,7 @@ export function GenUIView() {
   };
 
   const handleSelectPhase = (phase: PhaseId) => {
+    if (council && phase === 'kickoff' && reviewing) setNewProject(true);
     setViewingPhase(phase);
   };
 
@@ -313,14 +270,16 @@ export function GenUIView() {
     <div className="min-h-screen bg-[#FCFCFB] text-[#161616] flex flex-col font-sans selection:bg-[#E60000]/15 selection:text-[#161616]">
       <TopBar
         currentPhase={viewingPhase}
-        isLive={true}
+        status={reviewing && delivery?.planningError ? 'Planning paused' : reviewing && currentActivePhase !== 'ship'
+          ? PHASES.find(phase => phase.id === currentActivePhase)?.label : undefined}
+        isLive={!reviewing}
         autoPlay={autoPlay}
         onToggleAutoPlay={() => setAutoPlay(!autoPlay)}
         playbackSpeed={playbackSpeed}
         onChangePlaybackSpeed={() => setPlaybackSpeed((s) => (s === 1 ? 2 : s === 2 ? 4 : 1))}
         onOpenSettings={() => setIsSettingsOpen(true)}
         live={live}
-        projectName={snapshot.meets.find((meet) => meet.title.startsWith('Kickoff meeting:'))?.title.replace(/^Kickoff meeting:\s*/, '')}
+        projectName={meetingTitle?.replace(/^Kickoff meeting:\s*/, '')}
       />
       <ToastCaption message={toastMessage} onDismiss={() => setToastMessage(null)} />
       {runStopped && (
@@ -331,17 +290,19 @@ export function GenUIView() {
       )}
       <div className="flex-1 flex w-full relative">
         <Spine
+          isLive={!reviewing}
           currentActivePhase={currentActivePhase}
           viewingPhase={viewingPhase}
-          completedPhases={completedPhases}
+          completedPhases={council ? PHASES.slice(0, PHASES.findIndex(p => p.id === currentActivePhase)).map(p => p.id) : completedPhases}
           onSelectPhase={handleSelectPhase}
           onReturnToLive={handleReturnToLive}
         />
         <main
-          className={`flex-1 min-h-[calc(100vh-96px)] pb-14 transition-all duration-300 relative ${
+          className={`flex-1 min-w-0 min-h-[calc(100vh-96px)] pb-14 transition-all duration-300 relative ${
             isHistoricalView ? 'opacity-85 filter contrast-95' : 'opacity-100'
           }`}
         >
+          {newProject && <button className="mx-auto mt-4 block text-sm underline" onClick={() => setNewProject(false)}>Back to project</button>}
           <AnimatePresence mode="wait" initial={false}>
             {viewingPhase === 'kickoff' && (
               <motion.div key="kickoff" initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.98 }} transition={{ duration: 0.24 }} className="w-full flex justify-center">
@@ -350,31 +311,31 @@ export function GenUIView() {
             )}
             {viewingPhase === 'brainstorm' && (
               <motion.div key="brainstorm" initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.98 }} transition={{ duration: 0.24 }} className="w-full flex justify-center">
-                <BrainstormPhase transcript={transcript} onSmeSubmitDecision={handleSmeSubmitDecision} onConcludeMeet={() => advanceToPhase('prd', 'Meet 01 concluded — Architecture compiled into PRD')} live={live} title={snapshot.meets.find((meet) => meet.id.endsWith('-01') && meet.title.startsWith('Kickoff'))?.title} />
+                <BrainstormPhase transcript={transcript} onSmeSubmitDecision={handleSmeSubmitDecision} onConcludeMeet={() => advanceToPhase('prd', 'Meet 01 concluded — Architecture compiled into PRD')} live={live} title={meetingTitle} />
               </motion.div>
             )}
             {viewingPhase === 'prd' && (
               <motion.div key="prd" initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.98 }} transition={{ duration: 0.24 }} className="w-full flex justify-center">
-                {live
+                {council ? <CouncilWorkspace documents onContinue={() => setViewingPhase('build')} /> : live
                   ? <PRDReview documents={documents} awaitingDecision={Boolean(documentQuestion)} onAccept={handleAcceptDocuments} onRequestChanges={handleRequestChanges} />
                   : <PRDPhase agents={agents} onAcceptAllAndAdvance={handlePRDAccepted} />}
               </motion.div>
             )}
             {viewingPhase === 'build' && (
               <motion.div key="build" initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.98 }} transition={{ duration: 0.24 }} className="w-full">
-                <BuildPhase agents={agents} onFinishBuild={handleBuildFinished} live={live} graph={liveGraph} summary={`${snapshot.metrics.totalPRs} feature${snapshot.metrics.totalPRs === 1 ? '' : 's'} merged`} />
+                {council ? <CouncilWorkspace /> : <BuildPhase agents={agents} onFinishBuild={handleBuildFinished} live={live} graph={liveGraph} summary={`${snapshot.metrics.totalPRs} feature${snapshot.metrics.totalPRs === 1 ? '' : 's'} merged`} />}
               </motion.div>
             )}
             {viewingPhase === 'review' && (
               <motion.div key="review" initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.98 }} transition={{ duration: 0.24 }} className="w-full flex justify-center">
-                {live
+                {council ? <CouncilWorkspace stage="review" /> : live
                   ? <ReviewLive sprints={snapshot.sprints} artifacts={snapshot.artifacts} messages={snapshot.messages} />
                   : <ReviewPhase agents={agents} onApproveAndShip={handleApproveAndShip} />}
               </motion.div>
             )}
             {viewingPhase === 'ship' && (
               <motion.div key="ship" initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.98 }} transition={{ duration: 0.24 }} className="w-full flex justify-center">
-                {live
+                {council ? <CouncilWorkspace stage="ship" /> : live
                   ? <ShipLive artifacts={snapshot.artifacts} messages={snapshot.messages} totalMerged={snapshot.metrics.totalPRs} onStartNextSprint={handleRestartSprint} />
                   : <ShipPhase onRestartSprint={handleRestartSprint} />}
               </motion.div>

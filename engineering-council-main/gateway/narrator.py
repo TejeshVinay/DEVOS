@@ -110,7 +110,7 @@ class Narrator:
 
     def say(self, meet_key: str, who: str, text: str, *, kind: Optional[str] = None, question: Optional[Question] = None, answers: Optional[str] = None) -> dict[str, Any]:
         payload = Message(
-            id=self.next_message_id(), meetId=self.meet_id(meet_key), senderId=agent_id(who), senderName=agent_name(who), text=clip(text),
+            id=self.next_message_id(), meetId=self.meet_id(meet_key), senderId=agent_id(who), senderName=agent_name(who), text=str(text).strip(),
             timestamp=time.strftime("%H:%M:%S"), kind=kind, question=question, answersQuestion=answers,  # type: ignore[arg-type]
         ).dump()
         return self.p.emit("message.created", payload)

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { LayoutDashboard, Network, MessageSquare, FileText, Activity, Brain } from 'lucide-react';
+import { LayoutDashboard, Network, MessageSquare, FileText, Activity, Brain, ListChecks } from 'lucide-react';
 import { useScrum } from '../context/ScrumContext';
 import { TabType } from '../types';
 
@@ -13,6 +13,7 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { id: 'overview', label: 'Overview — The Command Deck', icon: LayoutDashboard },
+  { id: 'execution', label: 'Execution and OpenCode models', icon: ListChecks },
   { id: 'canvas', label: 'Canvas — Agent Delegation Graph', icon: Network },
   { id: 'meet', label: 'Meet — Live Transcript & Debate', icon: MessageSquare, badge: 'LIVE' },
   { id: 'artifacts', label: 'Artifacts — PRD & Architecture Diffs', icon: FileText },
@@ -22,12 +23,13 @@ const NAV_ITEMS: NavItem[] = [
 
 export const TabRail: React.FC = () => {
   const { activeTab, setActiveTab, memoryApi } = useScrum();
+  const council = import.meta.env.VITE_DEVOS === 'true';
   const [hoveredTab, setHoveredTab] = useState<string | null>(null);
 
   return (
     <aside className="w-[64px] bg-[#FFFFFF] border-r border-[#E2E0D9] flex flex-col items-center py-4 shrink-0 z-20 select-none">
-      <div className="flex flex-col gap-2.5 w-full items-center">
-        {NAV_ITEMS.filter(item => item.id !== 'memory' || memoryApi).map(item => {
+      <div className="flex flex-col gap-2.5 w-full items-center max-[700px]:flex-row">
+        {NAV_ITEMS.filter(item => (council || item.id !== 'execution') && (item.id !== 'memory' || memoryApi) && (!council || !['memory', 'timeline'].includes(item.id))).map(item => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
           const isHovered = hoveredTab === item.id;
@@ -35,7 +37,13 @@ export const TabRail: React.FC = () => {
           return (
             <div key={item.id} className="relative group w-full flex justify-center">
               <button
-                onClick={() => setActiveTab(item.id)}
+                onClick={() => {
+                  if (council && item.id === 'execution') window.location.hash = 'execution';
+                  else if (council && item.id === 'artifacts') window.location.hash = 'documents';
+                  else if (council && item.id === 'overview') window.location.hash = 'overview';
+                  setActiveTab(item.id);
+                }}
+                aria-pressed={isActive}
                 onMouseEnter={() => setHoveredTab(item.id)}
                 onMouseLeave={() => setHoveredTab(null)}
                 className={`relative w-[44px] h-[44px] rounded-[8px] flex items-center justify-center transition-all cursor-pointer ${
@@ -70,7 +78,7 @@ export const TabRail: React.FC = () => {
                     animate={{ opacity: 1, x: 0, scale: 1 }}
                     exit={{ opacity: 0, x: 6, scale: 0.96 }}
                     transition={{ duration: 0.15, ease: [0.16, 1, 0.3, 1] }}
-                    className="absolute left-[68px] top-1/2 -translate-y-1/2 z-50 px-3 py-1.5 bg-[#161616] text-[#FFFFFF] text-[11.5px] font-medium tracking-tight rounded-[6px] shadow-lg whitespace-nowrap pointer-events-none flex items-center gap-2"
+                    className="max-[700px]:hidden absolute left-[68px] top-1/2 -translate-y-1/2 z-50 px-3 py-1.5 bg-[#161616] text-[#FFFFFF] text-[11.5px] font-medium tracking-tight rounded-[6px] shadow-lg whitespace-nowrap pointer-events-none flex items-center gap-2"
                   >
                     <span>{item.label}</span>
                     {item.badge && (
@@ -87,7 +95,7 @@ export const TabRail: React.FC = () => {
       </div>
 
       {/* Subtle bottom indicator */}
-      <div className="mt-auto flex flex-col items-center gap-2">
+      <div className="mt-auto flex flex-col items-center gap-2 max-[700px]:hidden">
         <div className="w-1.5 h-1.5 rounded-full bg-[#0F8A4B]" title="Subsystem Consensus Healthy" />
         <span className="text-[9px] mono text-[#C9C6BC]">v2.4</span>
       </div>

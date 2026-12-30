@@ -18,10 +18,11 @@ export const BottomStrip: React.FC = () => {
     activeAgentsCount
   } = useScrum();
 
+  const council = import.meta.env.VITE_DEVOS === 'true';
   return (
     <footer className="h-[40px] bg-[#FFFFFF] border-t border-[#E2E0D9] px-4 flex items-center justify-between shrink-0 select-none z-20 text-[11px] text-[#5B5B5B]">
       {/* Left: Phase Progress */}
-      <div className="flex items-center gap-3 min-w-[340px]">
+      <div className="flex items-center gap-3 min-w-[340px] max-md:min-w-0">
         <div className="flex items-center gap-2">
           <span className="font-semibold text-[#161616] truncate max-w-[200px]">
             {selectedSprint.phase}
@@ -46,10 +47,10 @@ export const BottomStrip: React.FC = () => {
           ARTIFACT TRAY:
         </span>
 
-        {(live ? artifacts.filter(a => ['art-prd', 'art-tech', 'art-design'].includes(a.id)) : artifacts).map(art => {
+        {council ? <a href="#documents" className="font-medium underline">Documents</a> : (live ? artifacts.filter(a => ['art-prd', 'art-tech', 'art-design'].includes(a.id)) : artifacts).map(art => {
           const isApproved = art.status === 'approved';
 
-          return (
+  return (
             <button
               key={art.id}
               onClick={() => {
@@ -73,6 +74,7 @@ export const BottomStrip: React.FC = () => {
         })}
       </div>
 
+      {council && <a href="#documents" className="lg:hidden font-medium underline">Documents</a>}
       {/* Right: Simulation Controls & Telemetry */}
       <div className="flex items-center gap-4">
         {/* Real-time telemetry */}

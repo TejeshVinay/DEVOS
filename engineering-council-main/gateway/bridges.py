@@ -143,7 +143,7 @@ class MeetingBridge(Reporter):
         if event.kind not in ("start", "done", "error"):
             return
         developer = re.search(r"DEV_\d+", event.stage)
-        who = agent_id(developer.group()) if developer else SCRUM_MASTER_ID
+        who = developer.group() if developer else "scrum-master"
         self.n.agent(who, status="active" if event.kind == "start" else "blocked" if event.kind == "error" else "idle",
                      activeTask=event.stage if event.kind == "start" else None)
 

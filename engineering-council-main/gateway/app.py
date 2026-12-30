@@ -50,7 +50,8 @@ class Hub:
             return None
         projection = Projection(workspace_id, self.settings.data_dir / workspace_id / "events.jsonl", self.settings.replay_window)
         run = WorkspaceRun(workspace_id, projection, self.settings, self.deps)
-        if projection.version and projection.phase not in ("kickoff", "ship"):
+        completed_review = getattr(self.settings, "meetings_only", False) and projection.phase == "prd"
+        if projection.version and projection.phase not in ("kickoff", "ship") and not completed_review:
             # the gateway was restarted in the middle of a run: it cannot be carried on from here, so say so and offer a fresh start
             run.reset()
             run.narrator.system("team", "The gateway was restarted while a run was in progress, so that run stopped. Start a new project (its files are still in the output folder; resume a build from the terminal with --run-id).")

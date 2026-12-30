@@ -1,3 +1,4 @@
+import { useCouncilPlan } from '../../../state/CouncilPlan';
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useScrum } from '../context/ScrumContext';
@@ -20,6 +21,8 @@ export const TopBar: React.FC = () => {
     sprintLabel
   } = useScrum();
 
+  const delivery = useCouncilPlan()?.state;
+  const council = import.meta.env.VITE_DEVOS === 'true';
   const isUrgent = !live && remainingSeconds < 120;
 
   const stage = live ? sprintLabel : 'Sprint 03';
@@ -27,13 +30,14 @@ export const TopBar: React.FC = () => {
     activeTab === 'overview' ? `${stage} / ${selectedMeet.title}` :
     activeTab === 'canvas' ? `${stage} / Multi-Agent Delegation Graph` :
     activeTab === 'meet' ? `${stage} / ${selectedMeet.title}` :
-    activeTab === 'artifacts' ? `${stage} / SDLC Deliverables & Version Diff` :
+    activeTab === 'execution' ? 'Execution and models' :
+    activeTab === 'artifacts' ? `${stage} / Documents` :
     `${stage} / Sprint & Standup Timeline`;
 
   return (
-    <header className="h-[72px] bg-[#FFFFFF] border-b border-[#E2E0D9] px-6 flex items-center justify-between shrink-0 select-none z-30 relative shadow-[0_1px_2px_rgba(22,22,22,0.03)]">
+    <header className="h-[72px] bg-[#FFFFFF] border-b border-[#E2E0D9] px-6 max-sm:px-2 flex items-center justify-between shrink-0 select-none z-30 relative shadow-[0_1px_2px_rgba(22,22,22,0.03)]">
       {/* Left: Mark & Brand Wordmark */}
-      <div className="flex items-center gap-4 min-w-[280px]">
+      <div className="flex items-center gap-4 min-w-0 sm:min-w-[220px]">
         {/* Geometric diamond with red corner accent */}
         <div className="relative w-5 h-5 flex items-center justify-center">
           <div className="w-4 h-4 bg-[#161616] rotate-45 rounded-[1px] relative shadow-xs">
@@ -42,17 +46,17 @@ export const TopBar: React.FC = () => {
         </div>
 
         <div className="flex items-baseline gap-2.5">
-          <span className="font-bold text-[17px] tracking-tight text-[#161616]">
+          <span className="font-bold text-[17px] max-sm:text-sm whitespace-nowrap tracking-tight text-[#161616]">
             CONTROL PLANE
           </span>
-          <span className="text-[10px] font-semibold tracking-wider uppercase px-1.5 py-0.5 bg-[#F4F3EE] text-[#5B5B5B] rounded-[3px] border border-[#E2E0D9]">
+          <span className="max-sm:hidden text-[10px] font-semibold tracking-wider uppercase px-1.5 py-0.5 bg-[#F4F3EE] text-[#5B5B5B] rounded-[3px] border border-[#E2E0D9]">
             V2 DECK
           </span>
         </div>
       </div>
 
       {/* Center: Live Breadcrumb with AnimatePresence */}
-      <div className="flex-1 flex items-center justify-center px-4 overflow-hidden">
+      <div className="hidden flex-1 items-center justify-center px-4 overflow-hidden md:flex">
         <AnimatePresence mode="wait">
           <motion.div
             key={breadcrumbText}
@@ -70,10 +74,10 @@ export const TopBar: React.FC = () => {
       </div>
 
       {/* Center-Right & Right Controls */}
-      <div className="flex items-center gap-3 min-w-[480px] justify-end">
+      <div className="flex items-center gap-3 min-w-0 justify-end">
         {/* Live Cluster Pill */}
         <div
-          className={`flex items-center gap-3 px-3.5 py-1.5 rounded-full border transition-all duration-300 ${
+          className={`flex items-center gap-3 px-3.5 py-1.5 max-sm:px-2 max-sm:gap-1 whitespace-nowrap rounded-full border transition-all duration-300 ${
             isUrgent
               ? 'bg-[#FDECEC] border-[#E60000] shadow-[0_0_24px_rgba(230,0,0,0.35)]'
               : 'bg-[#FCFCFB]/90 backdrop-blur-md border-[#E2E0D9] shadow-[0_0_0_1px_rgba(230,0,0,0.2),0_0_16px_rgba(230,0,0,0.12)]'
@@ -86,7 +90,7 @@ export const TopBar: React.FC = () => {
           </div>
 
           <span className="text-[10.5px] font-bold tracking-wider text-[#E60000] uppercase">
-            LIVE
+            {council && selectedMeet.status !== 'live' ? delivery?.planningError ? 'Planning paused' : stage : 'LIVE'}
           </span>
 
           {!live && <>
@@ -108,6 +112,7 @@ export const TopBar: React.FC = () => {
           </>}
         </div>
 
+        {(!council || selectedMeet.status === "live") && <>
         {/* Business SME Directive Button */}
         <button
           onClick={() => setIsSmeModalOpen(true)}
@@ -128,6 +133,7 @@ export const TopBar: React.FC = () => {
           <span>Inject Debate</span>
         </button>
 
+        </>}
         {/* Autopilot / Manual Segmented Toggle (a demo setting: a real team always runs on its own and asks you when it needs you) */}
         {!live && <div className="relative flex items-center bg-[#F4F3EE] p-1 rounded-full border border-[#E2E0D9]">
           <button

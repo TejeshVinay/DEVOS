@@ -4,6 +4,7 @@ import { Check, ArrowRight } from 'lucide-react';
 import { PhaseId } from '../types';
 
 export interface SpineProps {
+  isLive?: boolean;
   currentActivePhase: PhaseId; // The actual live phase of the system
   viewingPhase: PhaseId; // The phase currently displayed on focus stage
   completedPhases: PhaseId[];
@@ -21,6 +22,7 @@ export const PHASES: { id: PhaseId; label: string; index: number }[] = [
 ];
 
 export const Spine: React.FC<SpineProps> = ({
+  isLive = true,
   currentActivePhase,
   viewingPhase,
   completedPhases,
@@ -33,28 +35,29 @@ export const Spine: React.FC<SpineProps> = ({
   const currentActiveIndex = PHASES.findIndex((p) => p.id === currentActivePhase);
 
   return (
-    <aside className="w-[88px] shrink-0 border-r border-[#E7E6DF] bg-[#FCFCFB] flex flex-col items-center py-8 select-none relative z-30 min-h-[calc(100vh-56px)]">
+    <aside className="phase-spine sticky top-[100px] h-[calc(100dvh-140px)] self-start w-[88px] shrink-0 border-r border-[#E7E6DF] bg-[#FCFCFB] flex flex-col items-center py-8 select-none z-30 max-sm:w-[72px]">
       {/* Floating 'Return to live' pill if viewing history */}
       {isHistorical && (
         <motion.div
           initial={{ opacity: 0, y: -8 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -8 }}
-          className="absolute -top-1 left-24 z-50 whitespace-nowrap"
+          className="phase-return absolute -top-1 left-24 max-sm:left-2 z-50 whitespace-nowrap"
         >
           <button
             onClick={onReturnToLive}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#161616] text-[#FCFCFB] text-xs font-medium shadow-md hover:bg-black transition-transform active:scale-95"
+            className="flex items-center gap-1.5 px-3 max-sm:px-1 py-1.5 rounded-full bg-[#161616] text-[#FCFCFB] text-xs font-medium shadow-md hover:bg-black transition-transform active:scale-95"
           >
-            <span>Return to live</span>
-            <span className="w-1.5 h-1.5 rounded-full bg-[#E60000] animate-ping" />
+            <span className="max-sm:hidden">{isLive ? 'Return to live' : 'Current phase'}</span>
+            <span className="sm:hidden">Back</span>
+            <span className="w-1.5 h-1.5 rounded-full bg-[#E60000] animate-ping max-sm:hidden" />
             <ArrowRight className="w-3 h-3 text-[#FCFCFB]" />
           </button>
         </motion.div>
       )}
 
       {/* Vertical Spine Rail */}
-      <div className="flex-1 flex flex-col items-center justify-between relative w-full my-4">
+      <div className="flex-1 flex flex-col items-center justify-between relative w-full my-4 min-h-[360px]">
         {/* SVG animated connecting line */}
         <div className="absolute top-4 bottom-4 left-1/2 -translate-x-1/2 w-[2px] pointer-events-none">
           {/* Base background line */}
@@ -92,6 +95,7 @@ export const Spine: React.FC<SpineProps> = ({
                     onSelectPhase(phase.id);
                   }
                 }}
+                aria-current={isCurrentlyViewing ? "step" : undefined}
                 disabled={!isAccessible}
                 className={`relative z-10 flex items-center justify-center w-7 h-7 rounded-full transition-all duration-200 ${
                   isAccessible ? 'cursor-pointer hover:scale-105 active:scale-95' : 'cursor-not-allowed'
@@ -139,7 +143,7 @@ export const Spine: React.FC<SpineProps> = ({
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: -4 }}
                   transition={{ duration: 0.15 }}
-                  className={`absolute left-14 px-2 py-0.5 rounded text-[11.5px] font-medium whitespace-nowrap pointer-events-none transition-colors ${
+                  className={`absolute left-14 max-sm:left-auto max-sm:top-full max-sm:px-1 px-2 py-0.5 rounded text-[11.5px] font-medium whitespace-nowrap pointer-events-none transition-colors ${
                     isCurrentlyViewing
                       ? 'bg-[#161616] text-[#FCFCFB] shadow-sm'
                       : isLiveActive
@@ -148,7 +152,7 @@ export const Spine: React.FC<SpineProps> = ({
                   }`}
                 >
                   {phase.label}
-                  {isLiveActive && (
+                  {isLiveActive && isLive && (
                     <span className="ml-1 text-[9px] font-mono uppercase tracking-wider text-[#E60000]">
                       · live
                     </span>

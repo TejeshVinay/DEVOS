@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ScrumProvider, useScrum } from './context/ScrumContext';
+import CouncilWorkspace from '../../components/council/CouncilWorkspace';
 import { TopBar } from './components/TopBar';
 import { TabRail } from './components/TabRail';
 import { LeftRail } from './components/LeftRail';
@@ -18,7 +19,20 @@ import type { WorkspaceSnapshot } from '../../domain/types';
 import type { CommandResult, WorkspaceCommand } from '../../domain/commands';
 
 const MainLayout: React.FC = () => {
-  const { activeTab } = useScrum();
+  const { activeTab, setActiveTab } = useScrum();
+  const council = import.meta.env.VITE_DEVOS === 'true';
+  const workspace = council && (activeTab === 'execution' || activeTab === 'artifacts');
+  React.useEffect(() => {
+    if (!council) return;
+    const navigate = () => {
+      if (window.location.hash === '#documents') setActiveTab('artifacts');
+      if (['#execution', '#opencode'].includes(window.location.hash)) setActiveTab('execution');
+      if (['#overview', '#control-plane'].includes(window.location.hash)) setActiveTab('overview');
+    };
+    navigate();
+    window.addEventListener('hashchange', navigate);
+    return () => window.removeEventListener('hashchange', navigate);
+  }, [council, setActiveTab]);
 
   return (
     <div className="flex flex-col h-screen w-screen bg-[#FCFCFB] text-[#161616] overflow-hidden select-none">
@@ -26,7 +40,7 @@ const MainLayout: React.FC = () => {
       <TopBar />
 
       {/* 2. Middle Surface: [ TabRail (64px) | LeftRail (232px) | Center Stage | RightInspector (320px) ] */}
-      <div className="flex flex-1 overflow-hidden relative">
+      <div className="flex flex-1 overflow-hidden relative max-[700px]:flex-col">
         {/* Tab Rail (64px) */}
         <TabRail />
 
@@ -34,20 +48,23 @@ const MainLayout: React.FC = () => {
         <LeftRail />
 
         {/* Center Stage: Swappable Tab Views with Morph & Ease */}
-        <main className="flex-1 flex flex-col overflow-hidden relative bg-[#FCFCFB]">
+        <main className="flex-1 min-w-0 flex flex-col overflow-hidden relative bg-[#FCFCFB]">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
-              key={activeTab}
+              key={workspace ? 'council' : activeTab}
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
               className="flex-1 flex flex-col overflow-hidden"
             >
+              {workspace && <div className="min-h-0 flex-1 overflow-y-auto select-text">
+                <CouncilWorkspace documents={activeTab === 'artifacts'} />
+              </div>}
               {activeTab === 'overview' && <OverviewTab />}
               {activeTab === 'canvas' && <CanvasTab />}
               {activeTab === 'meet' && <MeetTab />}
-              {activeTab === 'artifacts' && <ArtifactsTab />}
+              {!council && activeTab === 'artifacts' && <ArtifactsTab />}
               {activeTab === 'timeline' && <TimelineTab />}
               {activeTab === 'memory' && <MemoryTab />}
             </motion.div>
@@ -55,7 +72,7 @@ const MainLayout: React.FC = () => {
         </main>
 
         {/* Right Inspector Panel (320px) */}
-        {activeTab !== 'memory' && <RightInspector />}
+        {!workspace && activeTab !== 'memory' && <RightInspector />}
       </div>
 
       {/* 3. Persistent Bottom Strip (40px) */}

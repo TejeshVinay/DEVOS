@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from .council_delivery import Delivery
-from .council_plan import Plan, schedule
+from .council_plan import Plan, requirement_details, schedule
 from .opencode_planner import OpenCodePlanner, available_models
 from .local_run import MODEL
 
@@ -22,16 +22,12 @@ class Action(BaseModel):
     revision: int = 0
     domain: str = ""
     task: str = ""
-    request: str = ""
-    resources: list[str] = []
-    decision: str = ""
 
 
 def register(app, settings):
     controller = settings.handoff
     delivery = None
     planning = asyncio.Lock()
-    planning_errors = {}
     router = APIRouter()
 
     def start_delivery(meeting, identity, *, recover=False):
@@ -55,18 +51,41 @@ def register(app, settings):
         state = controller.read(meeting)
         state["status"] = "review"
         state["planning"] = planning.locked()
-        state["planningError"] = planning_errors.get(meeting)
         execution = state["execution"]
+        if state["plan"]:
+            plan = Plan.model_validate(state["plan"]["work"])
+            state["reviewNotes"] = {task.id: task.review_notes() for task in plan.tasks}
+            if not state["plan"]["stale"]:
+                state["requirements"] = requirement_details(state["documents"]["PRD.md"])
         if execution:
             if (not delivery or delivery.meeting != meeting) and execution["status"] != "blocked":
                 execution.update(status="interrupted", preview=None)
+                for worker in execution["workers"].values():
+                    worker["permissions"] = []
+                    if worker["status"] == "running":
+                        worker["status"] = "interrupted"
             if state["plan"]["stale"]:
                 execution["preview"] = None
-            plan = Plan.model_validate(state["plan"]["work"])
             running = {worker.get("task") for worker in execution["workers"].values()
                        if worker.get("status") == "running"}
             execution["queue"] = schedule(plan, execution["completed"], running)
+            execution["recoverable"] = (
+                execution["status"] == "interrupted" and "Integration" not in execution["workers"]
+                and bool(execution["workers"]) and not state["plan"]["stale"]
+            )
         return state
+
+    @router.get("/devos/meeting")
+    async def saved_meeting(request: Request):
+        run, meeting = current(request)
+        review = run.p.previous_review
+        if not meeting or run.p.phase != "kickoff" or not review:
+            return None
+        state = controller.read(meeting)
+        artifacts = {a["filename"]: a.get("markdownContent") for a in review["artifacts"]}
+        if any(artifacts.get(name) != text for name, text in state["documents"].items()):
+            return None
+        return {"agents": review["agents"], "messages": review["messages"], "meets": review["meets"]}
 
     @router.get("/devos/plan")
     async def read(request: Request):
@@ -95,13 +114,15 @@ def register(app, settings):
                 if planning.locked():
                     raise ValueError("A proposal is already running")
                 async with planning:
-                    planning_errors.pop(meeting, None)
                     try:
                         if body.model != MODEL and body.model not in await models():
                             raise ValueError("Select an available OpenCode model")
                         await controller.propose(meeting, OpenCodePlanner(body.model), body.feedback, body.revision)
                     except (ValueError, OSError) as exc:
-                        planning_errors[meeting] = str(exc)
+                        with controller.transaction(meeting, "planning failed") as state:
+                            if state["revision"] == body.revision:
+                                state["planningError"] = str(exc)
+                                state["planningModel"] = body.model
                         raise
             elif action == "approve-plan":
                 controller.authorize(meeting, body.identity)
@@ -116,14 +137,11 @@ def register(app, settings):
                 if controller.read(meeting)["execution"]["status"] != "awaiting integration":
                     raise ValueError("All tasks must pass first")
                 delivery.update(integrate=True)
-            elif action in ("permission", "message"):
+            elif action == "message":
                 worker = delivery.workers.get(body.domain)
                 if not worker:
                     raise ValueError("Unknown worker")
-                if action == "message":
-                    worker.message(body.task, body.feedback)
-                else:
-                    await asyncio.to_thread(worker.decide, body.request, body.resources, body.decision)
+                worker.message(body.task, body.feedback)
             else:
                 raise ValueError("Unknown action")
             return snapshot(request)

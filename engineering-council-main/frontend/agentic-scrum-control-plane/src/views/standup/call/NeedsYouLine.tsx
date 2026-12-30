@@ -22,8 +22,8 @@ export function NeedsYouLine({ items, onGo }: { items: WaitingItem[]; onGo: (mee
       title={items.map((i) => `${i.title}${i.text ? ` · ${i.text}` : ''}`).join('\n')}
       className="flex w-full items-center gap-2 border-b border-[#FF8A80] bg-[#C0392B] px-3 py-1.5 text-left text-[12.5px] font-semibold text-white hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-white"
     >
-      <span className="min-w-0 flex-1 truncate">
-        <span aria-hidden>✋ </span><b>{first.title}</b> needs you{first.text ? ` · ${first.text.replace(/\s+/g, ' ').slice(0, 120)}` : ''}{first.waitedSeconds !== null ? ` · ${waitedLabel(first.waitedSeconds)}` : ''}
+      <span className="min-w-0 flex-1 whitespace-pre-wrap [overflow-wrap:anywhere]">
+        <span aria-hidden>✋ </span><b>{first.title}</b> needs you{first.text ? ` · ${first.text}` : ''}{first.waitedSeconds !== null ? ` · ${waitedLabel(first.waitedSeconds)}` : ''}
       </span>
       {others > 0 && <span className="shrink-0 rounded-full bg-black/25 px-2 text-[11.5px]">+{others}</span>}
       <span className="shrink-0 text-[11px] font-medium opacity-80" aria-hidden>G</span>

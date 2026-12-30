@@ -35,7 +35,7 @@ export const PRDReview: React.FC<PRDReviewProps> = ({ documents, awaitingDecisio
         <h2 className="text-[17px] font-semibold tracking-tight text-[#161616]">Read the documents before anything is built</h2>
         <span className="flex items-center gap-2 font-mono text-[11px]">
           <span className={`h-2 w-2 rounded-full ${awaitingDecision ? 'animate-pulse bg-[#E60000]' : 'bg-emerald-600'}`} />
-          {import.meta.env.VITE_DEVOS === 'true' ? 'Review and approve in OpenCode Plan' : awaitingDecision ? 'Waiting for your decision' : everyoneAgreed ? 'You accepted these' : 'Not ready yet'}
+          {import.meta.env.VITE_DEVOS === 'true' ? 'Review and approve in Documents' : awaitingDecision ? 'Waiting for your decision' : everyoneAgreed ? 'You accepted these' : 'Not ready yet'}
         </span>
       </div>
 

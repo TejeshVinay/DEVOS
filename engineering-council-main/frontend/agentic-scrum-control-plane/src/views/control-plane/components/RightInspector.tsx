@@ -45,7 +45,7 @@ export const RightInspector: React.FC = () => {
   };
 
   return (
-    <aside className="w-[320px] bg-[#FCFCFB]/90 backdrop-blur-xl border-l border-[#E2E0D9] flex flex-col shrink-0 select-none overflow-y-auto z-10 shadow-[0_8px_24px_rgba(22,22,22,0.04)]">
+    <aside className="w-[320px] max-w-full bg-[#FCFCFB]/90 backdrop-blur-xl border-l border-[#E2E0D9] flex flex-col shrink-0 select-none overflow-y-auto z-10 shadow-[0_8px_24px_rgba(22,22,22,0.04)]">
       {/* Header */}
       <div className="h-[48px] px-4 border-b border-[#E2E0D9] flex items-center justify-between bg-[#FFFFFF]/60">
         <div className="flex items-center gap-2">
@@ -103,12 +103,12 @@ export const RightInspector: React.FC = () => {
             <div className="flex flex-col gap-1.5">
               <div className="text-[11px] font-bold tracking-wider uppercase text-[#5B5B5B] flex items-center justify-between">
                 <span>Active Task</span>
-                <button
+                {import.meta.env.VITE_DEVOS !== 'true' && <button
                   onClick={() => setShowTaskInput(!showTaskInput)}
                   className="text-[10px] text-[#0057B8] hover:underline font-semibold cursor-pointer"
                 >
                   {showTaskInput ? 'Cancel' : 'Reassign'}
-                </button>
+                </button>}
               </div>
 
               {showTaskInput ? (
@@ -194,7 +194,7 @@ export const RightInspector: React.FC = () => {
             </div>}
 
             {/* Quick Actions */}
-            <div className="mt-2 flex flex-col gap-2">
+            {import.meta.env.VITE_DEVOS !== 'true' && <div className="mt-2 flex flex-col gap-2">
               <button
                 onClick={forceConsensus}
                 className="w-full py-2 bg-[#161616] hover:bg-[#2B2B2B] text-[#FFFFFF] text-[11.5px] font-semibold rounded-[8px] transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-[0.98]"
@@ -202,7 +202,7 @@ export const RightInspector: React.FC = () => {
                 <CheckCircle2 className="w-3.5 h-3.5 text-[#0F8A4B]" />
                 <span>{live ? 'Approve the pending decision' : 'Force Quorum Consensus'}</span>
               </button>
-            </div>
+            </div>}
           </div>
         )}
 

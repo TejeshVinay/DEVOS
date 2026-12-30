@@ -25,7 +25,7 @@ Create a local `.env` in the repository root from `.env.example` and set `OPENRO
 .\devos.cmd council
 ```
 
-Open the private one-use URL printed in PowerShell. The gateway serves the built frontend at `127.0.0.1:8000`. Use **GenUI** to start a meeting and **OpenCode Plan** to review documents, select a model, approve the plan, and start workers. Rebuild the frontend after changing its source.
+Open the private one-use URL printed in PowerShell. The gateway serves the built frontend at `127.0.0.1:8000`. Use **GenUI** from Kickoff through Ship. Approve the three artifacts in **PRD**, then select a model, review the plan, and start workers in **Build**. Control Plane provides the same controls under **Documents** and **Execution**. Rebuild the frontend after changing its source.
 
 For a new project, leave the repository field blank. For an existing project, provide its absolute local Git repository path. DEVOS creates separate domain worktrees and runs the approved checks locally. Inspect the commands and edit requests before approving them. See the [Council guide](docs/COUNCIL_LIVE_GUIDE.md) for the workflow and local execution limits.
 

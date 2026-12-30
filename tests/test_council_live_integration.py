@@ -145,6 +145,20 @@ class CouncilLiveTests(unittest.IsolatedAsyncioTestCase):
         finally:
             await provider.http.aclose(); provider.sync_http.close()
 
+    def test_completed_review_retains_full_messages_after_reset(self):
+        from gateway.narrator import Narrator
+        from gateway.projection import Projection
+        with TemporaryDirectory() as tmp:
+            log = Path(tmp) / 'events.jsonl'
+            projection = Projection('workspace-demo', log)
+            text = 'A long response. ' * 240 + 'Final detail.'
+            Narrator(projection).say('01', 'DEV_1', text)
+            projection.emit('phase.changed', {'phaseId': 'prd'})
+            projection.emit('workspace.reset', {})
+            restored = Projection('workspace-demo', log)
+            self.assertEqual(restored.messages, [])
+            self.assertEqual(restored.previous_review['messages'][0]['text'], text)
+
     def test_private_browser_launch_and_same_origin_commands(self):
         from fastapi.testclient import TestClient
         from devos.council_live import secure_browser_app

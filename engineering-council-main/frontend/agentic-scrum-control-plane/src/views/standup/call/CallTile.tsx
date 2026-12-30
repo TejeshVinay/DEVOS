@@ -44,7 +44,7 @@ export function CallTile({ person, spotlight, talking, saying, lastAction, size,
         <span className="h-9 w-12 shrink-0 overflow-hidden rounded-md"><CharacterAvatar id={person.participant_id} type={person.participant_type} className="h-full w-full" /></span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[12.5px] font-semibold">{person.display_name}</span>
-          <span className="block truncate text-[11px] text-[#9AA0B6]">{saying ?? lastAction ?? PARTICIPANT_LABEL[person.participant_type]}</span>
+          <span className="block whitespace-pre-wrap text-[12px] text-[#C5CAD8] [overflow-wrap:anywhere]">{saying ?? lastAction ?? PARTICIPANT_LABEL[person.participant_type]}</span>
         </span>
         {label && <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${BADGE[status] ?? 'bg-[#0E0F18]/80 text-[#CFD6E6]'}`}>{label}</span>}
       </li>
@@ -64,9 +64,9 @@ export function CallTile({ person, spotlight, talking, saying, lastAction, size,
       </button>
       {label && <span className={`pointer-events-none absolute right-1.5 top-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold backdrop-blur ${BADGE[status] ?? 'bg-[#0E0F18]/80 text-[#CFD6E6]'}`}>{label}</span>}
       {talking && saying && (
-        <div data-testid="speech-bubble" className="su-bubble-in absolute left-1.5 top-1.5 z-[6] max-w-[calc(100%-12px)] rounded-[11px] bg-white px-2.5 py-1.5 text-[12px] leading-snug text-[#1B1D27] shadow-[0_4px_14px_rgba(0,0,0,0.35)] [overflow-wrap:anywhere]">
+        <div data-testid="speech-bubble" tabIndex={0} className="su-bubble-in max-h-[70%] overflow-y-auto absolute left-1.5 top-1.5 z-[6] max-w-[calc(100%-12px)] rounded-[11px] bg-white px-2.5 py-1.5 text-[12px] leading-snug text-[#1B1D27] shadow-[0_4px_14px_rgba(0,0,0,0.35)] [overflow-wrap:anywhere]">
           <small className="block text-[10px] text-[#6A6F85]">{person.display_name}</small>
-          {saying.length > 100 ? `${saying.slice(0, 99).trimEnd()}…` : saying}
+          {saying}
         </div>
       )}
       {lastAction && !talking && size === 'normal' && (

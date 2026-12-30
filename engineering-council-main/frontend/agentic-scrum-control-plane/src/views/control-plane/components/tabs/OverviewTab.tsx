@@ -1,3 +1,4 @@
+import { documentNames, useCouncilPlan } from '../../../../state/CouncilPlan';
 import React, { useRef, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { useScrum } from '../../context/ScrumContext';
@@ -23,7 +24,11 @@ export const OverviewTab: React.FC = () => {
     selectedSprint
   } = useScrum();
   const developers = agents.filter(agent => agent.id !== 'agent-sm' && agent.id !== 'sme-01');
-  const documentTracker = live ? Array.from({ length: documentsAccepted.total }, (_, index) => index < documentsAccepted.accepted) : [];
+  const council = useCouncilPlan();
+  const state = council?.state;
+  const accepted = state?.run ? documentNames.filter(name => state.versions[name] && state.versions[name] === state.approved[name]).length : documentsAccepted.accepted;
+  const total = state?.run ? documentNames.length : documentsAccepted.total;
+  const documentTracker = live ? Array.from({ length: total }, (_, index) => index < accepted) : [];
 
   const tickerRef = useRef<HTMLDivElement>(null);
 
@@ -35,9 +40,10 @@ export const OverviewTab: React.FC = () => {
   }, [messages.length]);
 
   return (
-    <div className="flex-1 flex flex-col p-6 overflow-y-auto gap-5 select-none bg-[#FCFCFB]">
+    <div className="flex-1 flex flex-col p-6 max-sm:p-3 overflow-y-auto gap-5 select-none bg-[#FCFCFB]">
       {/* ROW 1: Hero KPI Strip (4 Tiles, 96px tall, Mega numerals, distinct visualizations) */}
-      <div className="grid grid-cols-4 gap-4">
+      {council && <a href="#execution" className="self-end text-xs font-semibold text-[#0057B8] hover:underline">Execution and models</a>}
+      <div className="grid grid-cols-4 gap-4 max-xl:grid-cols-2 max-sm:grid-cols-1">
         {/* Tile 1: Agents Active */}
         <div className="h-[96px] p-4 bg-[#FCFCFB]/90 backdrop-blur-md rounded-[16px] border border-[#E2E0D9] shadow-[0_1px_2px_rgba(22,22,22,0.04)] flex flex-col justify-between">
           <div className="flex items-center justify-between text-[10.5px] font-bold tracking-wider uppercase text-[#5B5B5B]">
@@ -87,7 +93,7 @@ export const OverviewTab: React.FC = () => {
             <span className="text-[10px] font-semibold text-[#0F8A4B]">{live ? 'By you' : 'Consensus'}</span>
           </div>
           <div className="text-[38px] leading-[40px] font-bold text-[#161616] tracking-tight">
-            <Odometer value={live ? `${documentsAccepted.accepted}/${documentsAccepted.total}` : prdAcceptanceRatio} />
+            <Odometer value={live ? `${accepted}/${total}` : prdAcceptanceRatio} />
           </div>
           {/* Dot Tracker: one dot per document (the demo draws six agents) */}
           <div className="flex items-center gap-2">
@@ -118,9 +124,9 @@ export const OverviewTab: React.FC = () => {
       </div>
 
       {/* ROW 2: Split Mini Canvas (60%) + Transcript Ticker (40%) (~520px) */}
-      <div className="flex gap-4 h-[500px]">
+      <div className="flex gap-4 h-[500px] shrink-0 max-md:flex-col max-md:h-[820px]">
         {/* Left 60%: Mini Canvas with Morph-To-Canvas */}
-        <div className="w-[60%] bg-[#FFFFFF] rounded-[16px] border border-[#E2E0D9] flex flex-col overflow-hidden relative shadow-[0_1px_3px_rgba(22,22,22,0.04)]">
+        <div className="w-[60%] max-md:w-full max-md:h-1/2 bg-[#FFFFFF] rounded-[16px] border border-[#E2E0D9] flex flex-col overflow-hidden relative shadow-[0_1px_3px_rgba(22,22,22,0.04)]">
           {/* Mini Canvas Header */}
           <div className="h-10 px-4 border-b border-[#E2E0D9] flex items-center justify-between bg-[#FCFCFB]">
             <div className="flex items-center gap-2">
@@ -149,7 +155,7 @@ export const OverviewTab: React.FC = () => {
         </div>
 
         {/* Right 40%: Live Transcript Ticker with Morph-To-Meet */}
-        <div className="w-[40%] bg-[#FFFFFF] rounded-[16px] border border-[#E2E0D9] flex flex-col overflow-hidden shadow-[0_1px_3px_rgba(22,22,22,0.04)]">
+        <div className="w-[40%] max-md:w-full max-md:h-1/2 bg-[#FFFFFF] rounded-[16px] border border-[#E2E0D9] flex flex-col overflow-hidden shadow-[0_1px_3px_rgba(22,22,22,0.04)]">
           {/* Ticker Header */}
           <div className="h-10 px-4 border-b border-[#E2E0D9] flex items-center justify-between bg-[#FCFCFB]">
             <div className="flex items-center gap-2">

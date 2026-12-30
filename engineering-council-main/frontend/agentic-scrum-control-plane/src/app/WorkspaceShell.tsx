@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
+import { CouncilProvider } from '../state/CouncilPlan';
 import { useWorkspace } from '../state/WorkspaceProvider';
-import { VIEW_ORDER, VIEW_REGISTRY, type WorkspaceMode } from '../views/viewRegistry';
+import { devos, VIEW_ORDER, VIEW_REGISTRY, type WorkspaceMode } from '../views/viewRegistry';
 import { selectIsEmptyWorkspace, selectOpenQuestions } from '../domain/selectors';
 import type { WorkspaceMessage } from '../domain/types';
 import { PendingDecisions } from '../components/common/PendingDecisions';
@@ -34,7 +35,7 @@ function WorkspaceSwitcher({ mode, onChange }: { mode: WorkspaceMode; onChange: 
               role="tab"
               aria-selected={selected}
               onClick={() => onChange(viewId)}
-              className={`rounded-md px-5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors ${
+              className={`rounded-md px-2 sm:px-5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] sm:tracking-[0.14em] transition-colors ${
                 selected ? 'bg-[#161616] text-white shadow-sm' : 'text-[#5B5B5B] hover:text-[#161616]'
               }`}
             >
@@ -66,16 +67,23 @@ function StatusBanner({ kind, message, actionLabel, onAction }: { kind: 'error' 
 }
 
 export function WorkspaceShell() {
-  const [mode, setMode] = useState<WorkspaceMode>(
-    window.location.hash === '#opencode' && VIEW_ORDER.includes('opencode') ? 'opencode' : 'genui',
-  );
+  function currentView(): WorkspaceMode {
+    if (!devos) return 'genui';
+    if (window.location.hash === '#standup' || (!window.location.hash && new URLSearchParams(window.location.search).has('standup'))) return 'standup';
+    return ['#documents', '#overview', '#opencode', '#control-plane', '#execution'].includes(window.location.hash)
+      ? 'control-plane' : 'genui';
+  }
+  const [mode, setMode] = useState<WorkspaceMode>(currentView);
   useEffect(() => {
-    const openPlan = () => {
-      if (window.location.hash === '#opencode' && VIEW_ORDER.includes('opencode')) setMode('opencode');
-    };
-    window.addEventListener('hashchange', openPlan);
-    return () => window.removeEventListener('hashchange', openPlan);
+    if (!devos) return;
+    const navigate = () => setMode(currentView());
+    window.addEventListener('hashchange', navigate);
+    return () => window.removeEventListener('hashchange', navigate);
   }, []);
+  function changeView(view: WorkspaceMode) {
+    if (devos) window.location.hash = view === 'control-plane' ? 'overview' : view;
+    setMode(view);
+  }
   const { snapshot, repository, status, error, commandError, retry, refresh, live, executeCommand } = useWorkspace();
   const ActiveView = VIEW_REGISTRY[mode].Component;
   const isEmpty = status === 'ready' && selectIsEmptyWorkspace(snapshot);
@@ -100,7 +108,7 @@ export function WorkspaceShell() {
 
   return (
     <>
-      <WorkspaceSwitcher mode={mode} onChange={setMode} />
+      <WorkspaceSwitcher mode={mode} onChange={changeView} />
       <div className="pt-11">
         {status === 'loading' && (
           <div role="status" aria-live="polite" className="mx-auto max-w-3xl px-4 py-16 text-center text-[14px] text-[#5B5B5B]">
@@ -122,13 +130,13 @@ export function WorkspaceShell() {
         {commandError && (
           <StatusBanner kind="error" message={`Command failed: ${commandError.message}`} />
         )}
-        {isEmpty && mode !== 'opencode' && (
+        {isEmpty && !devos && (
           <div role="status" className="mx-auto max-w-3xl px-4 py-16 text-center">
             <p className="text-[16px] font-semibold text-[#161616]">This workspace is empty</p>
             <p className="mt-1 text-[13px] text-[#5B5B5B]">Start a sprint from either view to seed agents, meets, and artifacts.</p>
           </div>
         )}
-        {status !== 'loading' && (status === 'ready' || status === 'disconnected' || status === 'stale') && (!isEmpty || mode === 'opencode') && (
+        {status !== 'loading' && (status === 'ready' || status === 'disconnected' || status === 'stale') && (!isEmpty || devos) && (
           <React.Suspense
             fallback={(
               <div role="status" aria-live="polite" className="mx-auto max-w-3xl px-4 py-16 text-center text-[14px] text-[#5B5B5B]">
@@ -136,10 +144,10 @@ export function WorkspaceShell() {
               </div>
             )}
           >
-            <ActiveView />
+            {devos ? <CouncilProvider><ActiveView /></CouncilProvider> : <ActiveView />}
           </React.Suspense>
         )}
-        {live && status !== 'loading' && mode !== 'standup' && mode !== 'opencode' && (
+        {live && status !== 'loading' && mode !== 'standup' && (!devos || mode === 'genui') && (
           // The GenUI screens show their own questions (the meeting's, the documents'); anything else the team needs from you appears here, in any view.
           // The Standup screen has panels for all of it, and this card would sit on top of them.
           <PendingDecisions

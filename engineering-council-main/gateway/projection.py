@@ -42,6 +42,7 @@ class Projection:
         self.metrics: dict[str, Any] = {"totalMessagesToday": 0, "totalPRs": 0, "prHistory": []}
         self._recent: deque[dict[str, Any]] = deque(maxlen=max(window, MAX_PROCESSED_IDS))
         self._subscribers: set[asyncio.Queue] = set()
+        self.previous_review: Optional[dict[str, Any]] = None
         self._log_path = Path(log_path) if log_path else None
         self.listeners: list[Callable[[dict[str, Any]], None]] = []  # told of every event as it happens (the runner watches the phase this way)
         if self._log_path is not None and self._log_path.exists():
@@ -119,7 +120,10 @@ class Projection:
                 line = line.strip()
                 if line:
                     try:
-                        self.apply(json.loads(line))
+                        event = json.loads(line)
+                        if event["type"] == "workspace.reset" and self.phase == "prd":
+                            self.previous_review = self.snapshot()
+                        self.apply(event)
                     except (ValueError, KeyError):
                         continue  # a half-written last line after a crash
 

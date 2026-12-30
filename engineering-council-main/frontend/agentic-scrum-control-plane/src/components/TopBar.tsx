@@ -5,6 +5,7 @@ import { PhaseId } from '../types';
 interface TopBarProps {
   currentPhase: PhaseId;
   isLive: boolean;
+  status?: string;
   autoPlay: boolean;
   onToggleAutoPlay: () => void;
   playbackSpeed: number;
@@ -17,6 +18,7 @@ interface TopBarProps {
 
 export const TopBar: React.FC<TopBarProps> = ({
   isLive,
+  status,
   autoPlay,
   onToggleAutoPlay,
   playbackSpeed,
@@ -26,7 +28,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   projectName = '',
 }) => {
   return (
-    <header className="h-14 border-b border-[#E7E6DF] bg-[#FCFCFB]/90 backdrop-blur-md sticky top-0 z-40 px-6 flex items-center justify-between select-none">
+    <header className="h-14 border-b border-[#E7E6DF] bg-[#FCFCFB]/90 backdrop-blur-md sticky top-11 z-40 px-6 max-sm:px-2 flex items-center justify-between select-none">
       {/* Brand Zone */}
       <div className="flex items-center gap-3">
         <span className="text-[#E60000] text-sm">◆</span>
@@ -64,7 +66,7 @@ export const TopBar: React.FC<TopBarProps> = ({
       </div>}
 
       {/* Right Zone: Live Indicator & Settings */}
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-4 max-sm:gap-2">
         <div className="flex items-center gap-2">
           <span className="relative flex h-2 w-2">
             {isLive && (
@@ -72,7 +74,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             )}
             <span className={`relative inline-flex rounded-full h-2 w-2 ${isLive ? 'bg-[#E60000]' : 'bg-[#8E8E8E]'}`} />
           </span>
-          <span className="text-xs font-mono font-medium text-[#161616]">Live</span>
+          <span className="text-xs font-mono font-medium text-[#161616]">{status ?? (isLive ? 'Live' : 'Completed')}</span>
         </div>
 
         <button

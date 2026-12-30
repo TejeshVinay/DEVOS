@@ -27,16 +27,16 @@ Open the private launch URL printed by the server in a fresh browser tab. Fronte
 
 The backend loads the root `.env` without copying it. Required: `OPENROUTER_API_KEY`. Provider: OpenRouter, model `google/gemini-4-argon`, reasoning enabled. No default Gemini or GitHub credential discovery. No Docker/WSL required.
 
-## OpenCode Plan
+## Control Plane
 
-For an existing project, use an absolute path to a trusted local Git repository with a committed HEAD. For a new project, leave the repository field blank. DEVOS creates a local repository with an empty initial commit at dispatch and gives each domain its own worktree from that base. Select **OpenCode Plan** after the meeting finishes. The tab also reopens the last completed handoff after a gateway restart.
+For an existing project, use an absolute path to a trusted local Git repository with a committed HEAD. For a new project, leave the repository field blank. DEVOS creates a local repository with an empty initial commit at dispatch and gives each domain its own worktree from that base. Select **Documents** inside Control Plane after the meeting finishes. **Overview** shows the project dashboard. Use **GenUI** to revisit Brainstorm, review the documents in PRD, or continue delivery in Build.
 
 1. Review and approve each document. The controller stores the exact SHA-256 versions in `.devos/council-gateway/handoff.sqlite`. A change clears the affected approval and marks any plan stale.
-2. Generate a plan with a read-only OpenCode session using the selected model. The planner may read only its approved input file. Inspect the domain order, dependencies, file lists, checks, regression and preview commands. Request revisions as needed. Approving the plan authorizes the displayed commands on this Windows host. Dispatch is a separate action.
-3. Open a graph node for the session, tool activity, pending edit approvals, queued messages and check output. Each domain uses a persistent OpenCode 2.1.4 session and detached worktree. DEVOS merges the exact successful dependency commits into the consumer's worktree. Each task has a JSON contract alongside its worktree under `.devos/council-gateway/opencode/<plan-id>/<domain>/`.
+2. In **Control Plane → Execution** or **GenUI → Build**, generate a plan with a read-only OpenCode session using the selected model. The planner may read only its approved input file. Inspect the domain order, dependencies, file lists, checks, regression and preview commands. Request revisions as needed. Approving the plan authorizes the displayed commands on this Windows host. Dispatch is a separate action.
+3. Open a graph node for the session, tool activity, queued messages and check output. Each domain uses a persistent OpenCode 2.1.4 session and detached worktree. DEVOS merges the exact successful dependency commits into the consumer's worktree. Expand the requirements on a task to read the approved PRD and its acceptance scenarios. Review notes identify thin deliverables and setup-only or static checks. Each task has a JSON contract with its referenced requirements alongside its worktree under `.devos/council-gateway/opencode/<plan-id>/<domain>/`.
 4. Review the resulting commits and approve integration. DEVOS merges into a fresh checkout from the original base, asks the integration session to review and resolve scoped conflicts, runs regression commands and starts the approved preview. **Open preview** appears after an HTTP 200 response. **Stop run** also stops the preview. Publication requires a separate decision.
 
-The worker uses the pinned Windows binary and model from `devos/local_run.py`. These are local, non-isolated runs. Only use trusted projects and inspect commands before approving them. Native edits require individual permission decisions. DEVOS executes checks and the preview, with a restricted environment. Tool output depends on the data in OpenCode's session messages. A gateway restart preserves the records and marks an active run interrupted. Start a new meeting for another delivery.
+The worker uses the pinned Windows binary and the model recorded in the approved plan. These are local, non-isolated runs. Only use trusted projects and inspect commands before approving them. DEVOS automatically allows edits to the active task files after checking the session, path and current approval. Other edits stop the worker. DEVOS executes checks and the preview, with a restricted environment. Tool output depends on the data in OpenCode's session messages. A gateway restart preserves the records and marks an active run interrupted. Use Check interrupted task and resume to verify the saved commits and restart from clean worktrees.
 
 ## Meeting runtime
 
@@ -46,7 +46,7 @@ The worker uses the pinned Windows binary and model from `devos/local_run.py`. T
 - Minimum two contributions per developer now fit the team-sized safety budget. This launcher allows at most nine discussion turns for three developers.
 - No automatic quota/network/malformed-output retries: one attempt per structured call. An uncertain failure is not silently replayed.
 - Product questions wait for human input. No autopilot answers are enabled.
-- The meeting runner stops at `awaiting_artifact_review` after publishing artifacts. The OpenCode Plan tab controls delivery. Remote cloning is disabled.
+- The meeting runner stops at `awaiting_artifact_review` after publishing artifacts. Use **Execution** or **Build** to run the plan. Remote cloning is disabled.
 - Memory/model enrichment is disabled. API agents run directly in the backend; A2A gRPC is not required for concurrent requests.
 - Output: `.devos/council-output/`; gateway events: `.devos/council-gateway/`. Existing DevOS registry/database and previous live runs are not migrated or replayed.
 

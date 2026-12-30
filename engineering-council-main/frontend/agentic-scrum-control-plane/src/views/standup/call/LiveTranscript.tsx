@@ -44,7 +44,7 @@ export function LiveTranscript({ events, participants, active, replaying, onSeek
   return (
     <section aria-label="Live transcript" data-testid="live-transcript" className="flex min-h-0 flex-col rounded-xl border border-white/10 bg-[#1B1D27] text-[#E9EAF0]">
       <h2 className="flex items-center justify-between border-b border-white/10 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#9AA0B6]">
-        Live transcript <span className="font-mono normal-case tracking-normal text-[#6B7089]">{lines.length} {lines.length === 1 ? 'line' : 'lines'}</span>
+        Live transcript <span className="font-mono normal-case tracking-normal text-[#A8AFC3]">{lines.length} {lines.length === 1 ? 'line' : 'lines'}</span>
       </h2>
       <ol
         ref={box}
@@ -58,13 +58,13 @@ export function LiveTranscript({ events, participants, active, replaying, onSeek
         }}
         className="max-h-[520px] min-h-[200px] flex-1 space-y-2 overflow-y-auto p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7C9CFF]"
       >
-        {lines.length === 0 && <li className="text-[12.5px] text-[#6B7089]">Nothing has been said yet.</li>}
+        {lines.length === 0 && <li className="text-[12.5px] text-[#A8AFC3]">Nothing has been said yet.</li>}
         {lines.map((line) => {
           const now = nowSeq === line.sequence;
           const body = now && active ? (
             <>
               {active.pieces.map((piece, i) => (
-                <span key={i} data-testid={i === active.index ? 'transcript-now' : undefined} className={i === active.index && active.animating ? 'rounded bg-[#7C9CFF]/25 px-0.5 text-white' : i > active.index && active.animating ? 'text-[#6B7089]' : ''}>{piece}{' '}</span>
+                <span key={i} data-testid={i === active.index ? 'transcript-now' : undefined} className={i === active.index && active.animating ? 'rounded bg-[#7C9CFF]/25 px-0.5 text-white' : i > active.index && active.animating ? 'text-[#A8AFC3]' : ''}>{piece}{' '}</span>
               ))}
             </>
           ) : line.text;
@@ -73,13 +73,13 @@ export function LiveTranscript({ events, participants, active, replaying, onSeek
               <div className="flex items-baseline gap-2 text-[11px] text-[#9AA0B6]">
                 <span className="font-semibold text-[#E9EAF0]">{line.name}</span>
                 {line.kind && <span>{line.kind}</span>}
-                <span className="ml-auto font-mono text-[10px] text-[#6B7089]">{formatClock(line.at)}</span>
+                <span className="ml-auto font-mono text-[10px] text-[#A8AFC3]">{formatClock(line.at)}</span>
               </div>
-              <p className="mt-0.5 text-[13px] leading-snug">{body}</p>
+              <p className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere] text-[14px] leading-relaxed">{body}</p>
             </>
           );
           return (
-            <li key={line.sequence} data-testid="transcript-line" data-sequence={line.sequence} data-now={now ? 'true' : 'false'} className={`rounded-lg px-2 py-1.5 ${now ? 'bg-white/10 ring-1 ring-[#7C9CFF]/60' : ''}`}>
+            <li key={line.sequence} data-testid="transcript-line" data-sequence={line.sequence} data-now={now ? 'true' : 'false'} className={`rounded-lg px-2 py-2 ${now ? 'bg-white/10 ring-1 ring-[#7C9CFF]/60' : ''}`}>
               {replaying && onSeek ? <button type="button" onClick={() => onSeek(line.sequence)} className="block w-full text-left" aria-label={`Go to ${line.name} at ${formatClock(line.at)}`}>{content}</button> : content}
             </li>
           );
