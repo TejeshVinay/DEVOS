@@ -32,6 +32,10 @@ class Completion:
     text: str
     prompt_tokens: Optional[int] = None
     output_tokens: Optional[int] = None
+    cost: Optional[float] = None
+    cached_input_tokens: Optional[int] = None
+    reasoning_tokens: Optional[int] = None
+    actual_model: Optional[str] = None
 
 
 class Provider:

@@ -2,9 +2,16 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Clock, Send, CheckCircle2, MessageSquare, ArrowRight } from 'lucide-react';
 import { TranscriptMessage } from '../../types';
+import { useCouncilPlan } from '../../state/CouncilPlan';
+import { UsageSummary } from '../council/UsageSummary';
 
 export function MeetingMessage({ msg }: { msg: TranscriptMessage }) {
   const isDebate = msg.isDebate;
+  const [expanded, setExpanded] = useState(false);
+  const long = msg.content.length > 650 && !msg.isQuestionForSME;
+  const firstParagraph = msg.content.indexOf('\n\n');
+  const splitAt = firstParagraph > 0 && firstParagraph < 420 ? firstParagraph : msg.content.lastIndexOf(' ', 420);
+  const preview = long && !expanded ? msg.content.slice(0, splitAt > 0 ? splitAt : 420) : msg.content;
   const isScrumMaster = msg.speakerId === 'scrum-master' || msg.speakerId === 'agent-sm';
   return (
   <motion.article
@@ -12,7 +19,7 @@ export function MeetingMessage({ msg }: { msg: TranscriptMessage }) {
     animate={{ opacity: 1, y: 0 }}
     transition={{ duration: 0.18 }}
     className={`rounded-xl border px-4 py-3 [overflow-wrap:anywhere] sm:px-5 ${
-      isScrumMaster ? 'border-[#E0DDD5] bg-[#F4F3EE]' : 'border-[#E7E6DF] bg-white'
+      isScrumMaster ? 'border-[#E0DDD5] bg-[#F5F5F5]' : 'border-[#E6E6E6] bg-white'
     }`}
   >
     <header className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -22,11 +29,15 @@ export function MeetingMessage({ msg }: { msg: TranscriptMessage }) {
       {isDebate && <span className="rounded bg-[#F9E9E5] px-2 py-0.5 text-xs text-[#903B2B]">divergent architectural opinions · live debate</span>}
       <time className="ml-auto font-mono text-xs text-[#61615D]">{msg.timestamp}</time>
     </header>
-    <p className="whitespace-pre-wrap text-[15px] leading-6 text-[#242421]">{msg.content}</p>
+    <p className="whitespace-pre-wrap text-[15px] leading-6 text-[#242421]">{preview}</p>
+    {long && <button type="button" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}
+      className="mt-2 rounded-md border border-[#DADADA] px-3 py-1.5 text-sm font-medium hover:bg-[#F5F5F5]">
+      {expanded ? 'Show less' : 'Read full response'}
+    </button>}
 
     {/* Answered SME decision display */}
     {msg.isQuestionForSME && msg.smeAnswered && msg.smeResponse && (
-      <div className="mt-3 p-3 rounded-lg bg-[#F4F3EE] border border-[#E7E6DF] text-xs text-[#161616]">
+      <div className="mt-3 p-3 rounded-lg bg-[#F5F5F5] border border-[#E6E6E6] text-xs text-[#161616]">
         <div className="flex items-center gap-1.5 font-medium text-[#161616] mb-1">
           <CheckCircle2 className="w-3.5 h-3.5 text-[#E60000]" />
           <span>Decision ratified by Business SME:</span>
@@ -80,6 +91,7 @@ export const BrainstormPhase: React.FC<BrainstormPhaseProps> = ({
     (msg) => msg.isQuestionForSME && msg.smeAnswered
   );
 
+  const usage = useCouncilPlan()?.state?.usage;
   const handleDecision = (text: string) => {
     if (!pendingSmeQuestion) return;
     onSmeSubmitDecision(pendingSmeQuestion.id, text);
@@ -96,24 +108,26 @@ export const BrainstormPhase: React.FC<BrainstormPhaseProps> = ({
       className="w-full max-w-[760px] min-w-0 mx-auto py-6 px-3 sm:px-6 flex flex-col"
     >
       {/* Header bar within the phase column */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-4 mb-5 border-b border-[#E7E6DF]">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-4 mb-5 border-b border-[#E6E6E6]">
         <div>
           <h2 className="text-[17px] font-semibold text-[#161616] tracking-tight">
             {live ? (title ?? 'Kickoff meeting') : 'Meet 01: Architecture & Data Invariants'}
           </h2>
           <p className="text-xs text-[#5B5B5B] mt-0.5">
-            Autonomous agent sync · Business SME supervision active
+            {live ? transcript.filter(message => /^\[\d+\/10\]/.test(message.content)).at(-1)?.content
+              ?? 'Waiting for the first update' : 'Autonomous agent sync · Business SME supervision active'}
           </p>
         </div>
 
         {/* 15m Cutoff Timer */}
-        {!live && <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#F4F3EE] border border-[#E7E6DF] text-xs font-mono text-[#161616]">
+        {!live && <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#F5F5F5] border border-[#E6E6E6] text-xs font-mono text-[#161616]">
           <Clock className="w-3.5 h-3.5 text-[#E60000]" />
           <span>{formatTimer(secondsRemaining)}</span>
           <span className="text-[10px] text-[#8E8E8E]">/ 15m cutoff</span>
         </div>}
       </div>
 
+      {live && usage && <div className="mb-4"><UsageSummary usage={usage} /></div>}
       {/* Transcript Messages Stream */}
       <div className="space-y-3" aria-label="Meeting messages">
         {transcript.map((msg) => {
@@ -164,7 +178,7 @@ export const BrainstormPhase: React.FC<BrainstormPhaseProps> = ({
                       setSelectedQuickChoice(option);
                       handleDecision(option);
                     }}
-                    className="w-full text-left p-3 rounded-xl border border-[#E7E6DF] bg-[#F4F3EE] hover:bg-[#EAE9E2] text-xs font-medium text-[#161616] transition-all flex items-center justify-between group active:scale-98"
+                    className="w-full text-left p-3 rounded-xl border border-[#E6E6E6] bg-[#F5F5F5] hover:bg-[#EAEAEA] text-xs font-medium text-[#161616] transition-all flex items-center justify-between group active:scale-98"
                   >
                     <span>{option}{live && option === pendingSmeQuestion.questionRecommended ? '  (recommended)' : ''}</span>
                     <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-[#E60000]" />
@@ -173,7 +187,7 @@ export const BrainstormPhase: React.FC<BrainstormPhaseProps> = ({
               </div>
 
               {/* Or Custom Input */}
-              <div className="flex items-center gap-2 pt-2 border-t border-[#E7E6DF]">
+              <div className="flex items-center gap-2 pt-2 border-t border-[#E6E6E6]">
                 <input
                   type="text"
                   value={customReply}
@@ -184,12 +198,12 @@ export const BrainstormPhase: React.FC<BrainstormPhaseProps> = ({
                     }
                   }}
                   placeholder="Or enter custom directive for the agents..."
-                  className="min-w-0 flex-1 px-3 py-2 text-sm bg-[#F4F3EE] border border-[#E7E6DF] rounded-lg focus:outline-none focus:border-[#161616] text-[#161616]"
+                  className="min-w-0 flex-1 px-3 py-2 text-sm bg-[#F5F5F5] border border-[#E6E6E6] rounded-lg focus:outline-none focus:border-[#161616] text-[#161616]"
                 />
                 <button
                   onClick={() => customReply.trim() && handleDecision(customReply.trim())}
                   disabled={!customReply.trim()}
-                  className="px-3.5 py-2 rounded-lg bg-[#161616] text-[#FCFCFB] text-xs font-medium hover:bg-black disabled:opacity-40 transition-colors flex items-center gap-1.5"
+                  className="px-3.5 py-2 rounded-lg bg-[#161616] text-[#FFFFFF] text-xs font-medium hover:bg-black disabled:opacity-40 transition-colors flex items-center gap-1.5"
                 >
                   <Send className="w-3 h-3" />
                   <span>Submit</span>
@@ -206,13 +220,13 @@ export const BrainstormPhase: React.FC<BrainstormPhaseProps> = ({
             animate={{ opacity: 1 }}
             className="pt-8 pb-4 flex flex-col items-center text-center"
           >
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#161616] text-[#FCFCFB] text-xs font-medium mb-3">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#161616] text-[#FFFFFF] text-xs font-medium mb-3">
               <CheckCircle2 className="w-3.5 h-3.5 text-[#E60000]" />
               <span>Consensus reached · Scrum Master compiling PRD</span>
             </div>
             <button
               onClick={onConcludeMeet}
-              className="px-5 py-2.5 rounded-xl bg-[#161616] text-[#FCFCFB] text-xs font-medium hover:bg-black transition-all shadow-sm flex items-center gap-2 active:scale-98"
+              className="px-5 py-2.5 rounded-xl bg-[#161616] text-[#FFFFFF] text-xs font-medium hover:bg-black transition-all shadow-sm flex items-center gap-2 active:scale-98"
             >
               <span>Conclude Meet 01 → Advance to PRD</span>
               <ArrowRight className="w-3.5 h-3.5" />

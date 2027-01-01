@@ -28,14 +28,15 @@ export const TopBar: React.FC = () => {
   const stage = live ? sprintLabel : 'Sprint 03';
   const breadcrumbText = 
     activeTab === 'overview' ? `${stage} / ${selectedMeet.title}` :
-    activeTab === 'canvas' ? `${stage} / Multi-Agent Delegation Graph` :
+    activeTab === 'canvas' ? `${stage} / ${delivery?.plan ? 'Task dependencies' : 'Multi-Agent Delegation Graph'}` :
     activeTab === 'meet' ? `${stage} / ${selectedMeet.title}` :
-    activeTab === 'execution' ? 'Execution and models' :
+    activeTab === 'execution' ? delivery?.engine === 'agent' ? 'Agent Runtime' : 'Execution and models' :
+    activeTab === 'ship' ? 'Ship / Preview and feedback' :
     activeTab === 'artifacts' ? `${stage} / Documents` :
     `${stage} / Sprint & Standup Timeline`;
 
   return (
-    <header className="h-[72px] bg-[#FFFFFF] border-b border-[#E2E0D9] px-6 max-sm:px-2 flex items-center justify-between shrink-0 select-none z-30 relative shadow-[0_1px_2px_rgba(22,22,22,0.03)]">
+    <header className="h-[72px] bg-[#FFFFFF] border-b border-[#E2E2E2] px-6 max-sm:px-2 flex items-center justify-between shrink-0 select-none z-30 relative shadow-[0_1px_2px_rgba(22,22,22,0.03)]">
       {/* Left: Mark & Brand Wordmark */}
       <div className="flex items-center gap-4 min-w-0 sm:min-w-[220px]">
         {/* Geometric diamond with red corner accent */}
@@ -49,7 +50,7 @@ export const TopBar: React.FC = () => {
           <span className="font-bold text-[17px] max-sm:text-sm whitespace-nowrap tracking-tight text-[#161616]">
             CONTROL PLANE
           </span>
-          <span className="max-sm:hidden text-[10px] font-semibold tracking-wider uppercase px-1.5 py-0.5 bg-[#F4F3EE] text-[#5B5B5B] rounded-[3px] border border-[#E2E0D9]">
+          <span className="max-sm:hidden text-[10px] font-semibold tracking-wider uppercase px-1.5 py-0.5 bg-[#F5F5F5] text-[#5B5B5B] rounded-[3px] border border-[#E2E2E2]">
             V2 DECK
           </span>
         </div>
@@ -67,7 +68,7 @@ export const TopBar: React.FC = () => {
             className="flex items-center gap-2 text-[13px] text-[#5B5B5B] truncate"
           >
             <span className="font-medium text-[#5B5B5B]">{live ? projectName || 'New project' : 'Fintech Clearing SDLC'}</span>
-            <span className="text-[#C9C6BC]">/</span>
+            <span className="text-[#C8C8C8]">/</span>
             <span className="font-semibold text-[#161616] truncate">{breadcrumbText}</span>
           </motion.div>
         </AnimatePresence>
@@ -80,7 +81,7 @@ export const TopBar: React.FC = () => {
           className={`flex items-center gap-3 px-3.5 py-1.5 max-sm:px-2 max-sm:gap-1 whitespace-nowrap rounded-full border transition-all duration-300 ${
             isUrgent
               ? 'bg-[#FDECEC] border-[#E60000] shadow-[0_0_24px_rgba(230,0,0,0.35)]'
-              : 'bg-[#FCFCFB]/90 backdrop-blur-md border-[#E2E0D9] shadow-[0_0_0_1px_rgba(230,0,0,0.2),0_0_16px_rgba(230,0,0,0.12)]'
+              : 'bg-[#FFFFFF]/90 backdrop-blur-md border-[#E2E2E2] shadow-[0_0_0_1px_rgba(230,0,0,0.2),0_0_16px_rgba(230,0,0,0.12)]'
           }`}
         >
           {/* Pulsing Red Dot */}
@@ -94,7 +95,7 @@ export const TopBar: React.FC = () => {
           </span>
 
           {!live && <>
-          <div className="h-3 w-[1px] bg-[#E2E0D9]" />
+          <div className="h-3 w-[1px] bg-[#E2E2E2]" />
 
           {/* Elapsed Time */}
           <div className="flex items-center gap-1.5 text-[12px] mono text-[#161616]">
@@ -102,7 +103,7 @@ export const TopBar: React.FC = () => {
             <Odometer value={formatTime(elapsedSeconds)} className="font-semibold" />
           </div>
 
-          <div className="h-3 w-[1px] bg-[#E2E0D9]" />
+          <div className="h-3 w-[1px] bg-[#E2E2E2]" />
 
           {/* Time Remaining */}
           <div className={`flex items-center gap-1.5 text-[12px] mono ${isUrgent ? 'text-[#E60000] font-bold' : 'text-[#5B5B5B]'}`}>
@@ -112,21 +113,21 @@ export const TopBar: React.FC = () => {
           </>}
         </div>
 
-        {(!council || selectedMeet.status === "live") && <>
+        {(!council || selectedMeet.status === "live" || delivery?.agentRun?.status === "running") && <>
         {/* Business SME Directive Button */}
         <button
           onClick={() => setIsSmeModalOpen(true)}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-semibold bg-[#F4F3EE] hover:bg-[#EDECE7] text-[#161616] border border-[#E2E0D9] rounded-[8px] transition-colors cursor-pointer active:scale-[0.98]"
+          className="flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-semibold bg-[#F5F5F5] hover:bg-[#EDEDED] text-[#161616] border border-[#E2E2E2] rounded-[8px] transition-colors cursor-pointer active:scale-[0.98]"
           title="Intervene as Business SME to enforce compliance constraints"
         >
-          <ShieldAlert className="w-3.5 h-3.5 text-[#0057B8]" />
+          <ShieldAlert className="w-3.5 h-3.5 text-[#161616]" />
           <span>SME Override</span>
         </button>
 
         {/* Quick Challenge Button */}
         <button
           onClick={triggerDebate}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-semibold bg-[#F4F3EE] hover:bg-[#EDECE7] text-[#161616] border border-[#E2E0D9] rounded-[8px] transition-colors cursor-pointer active:scale-[0.98]"
+          className="flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-semibold bg-[#F5F5F5] hover:bg-[#EDEDED] text-[#161616] border border-[#E2E2E2] rounded-[8px] transition-colors cursor-pointer active:scale-[0.98]"
           title="Inject an architectural challenge into the active meet"
         >
           <Zap className="w-3.5 h-3.5 text-[#E60000]" />
@@ -135,7 +136,7 @@ export const TopBar: React.FC = () => {
 
         </>}
         {/* Autopilot / Manual Segmented Toggle (a demo setting: a real team always runs on its own and asks you when it needs you) */}
-        {!live && <div className="relative flex items-center bg-[#F4F3EE] p-1 rounded-full border border-[#E2E0D9]">
+        {!live && <div className="relative flex items-center bg-[#F5F5F5] p-1 rounded-full border border-[#E2E2E2]">
           <button
             onClick={() => setAutopilot(true)}
             className={`relative z-10 px-3 py-1 text-[11px] font-semibold tracking-wider uppercase transition-colors cursor-pointer ${

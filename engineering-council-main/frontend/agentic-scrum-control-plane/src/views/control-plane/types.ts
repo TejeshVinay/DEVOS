@@ -1,4 +1,4 @@
-export type TabType = 'overview' | 'execution' | 'canvas' | 'meet' | 'artifacts' | 'timeline' | 'memory';
+export type TabType = 'overview' | 'ship' | 'execution' | 'canvas' | 'meet' | 'artifacts' | 'timeline' | 'memory';
 
 export type AgentRole = 'scrum_master' | 'frontend' | 'backend' | 'database' | 'devops' | 'sme' | 'qa';
 

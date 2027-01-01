@@ -46,7 +46,7 @@ export function chooseMeeting(rows: StandupMeetingRow[]): string | null {
 
 function Notice({ kind, children, action }: { kind: 'error' | 'info'; children: React.ReactNode; action?: React.ReactNode }) {
   return (
-    <div role={kind === 'error' ? 'alert' : 'status'} className={`flex items-center justify-between gap-3 rounded-lg border px-4 py-2 text-[13px] ${kind === 'error' ? 'border-[#E60000]/30 bg-[#E60000]/5 text-[#8F0000]' : 'border-[#E2E0D9] bg-[#F4F3EE] text-[#5B5B5B]'}`}>
+    <div role={kind === 'error' ? 'alert' : 'status'} className={`flex items-center justify-between gap-3 rounded-lg border px-4 py-2 text-[13px] ${kind === 'error' ? 'border-[#E60000]/30 bg-[#E60000]/5 text-[#8F0000]' : 'border-[#E2E2E2] bg-[#F5F5F5] text-[#5B5B5B]'}`}>
       <span>{children}</span>
       {action}
     </div>
@@ -201,14 +201,14 @@ export function StandupView({ initialMeetingId, onMeetingChange, initialLayout =
 
   const stageActions = { disabled: readOnly, autopilot: (shown?.control_mode ?? 'human') === 'autopilot', onAnswer: (id: string, text: string) => meeting.answer(id, text), onDecide: decide };
   const replayBar = mode === 'replay' && shown ? (
-    <div className="border-t border-[#E2E0D9] bg-white">
+    <div className="border-t border-[#E2E2E2] bg-white">
       <div className="px-4 pt-2"><HighlightsBar highlights={highlights} position={replay.position} onSeek={replay.seek} /></div>
       <ReplayControls replay={replay} elapsedAt={shown.elapsed_seconds} onBackToLive={() => setMode('live')} />
     </div>
   ) : null;
 
   return (
-    <main className="flex min-h-screen flex-col bg-[#F4F3EE] pt-11 text-[#161616]" data-testid="standup-view" data-layout={layout}>
+    <main className="flex min-h-screen flex-col bg-[#F5F5F5] pt-11 text-[#161616]" data-testid="standup-view" data-layout={layout}>
       <NeedsYouLine items={waiting} onGo={open} />
       {listError && <div className="px-4 pt-3"><Notice kind="error" action={<button type="button" onClick={() => void refresh()} className="rounded-md border border-current px-3 py-1 text-[12px] font-semibold">Retry</button>}>The meeting list could not be loaded: {listError}</Notice></div>}
       <div className={`grid flex-1 grid-cols-1 gap-4 p-4 lg:grid-cols-[17rem_minmax(0,1fr)] ${layout === 'panels' ? 'xl:grid-cols-[17rem_minmax(0,1fr)_21rem]' : ''}`}>
@@ -226,7 +226,7 @@ export function StandupView({ initialMeetingId, onMeetingChange, initialLayout =
           {shown && layout !== 'call' && <ParticipantGrid participants={participants} />}
         </aside>
 
-        <section className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-[#E2E0D9] bg-white" aria-label="Meeting">
+        <section className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-[#E2E2E2] bg-white" aria-label="Meeting">
           {listLoading && !shown && <div className="p-6 text-[13px] text-[#8E8E8E]" role="status">Loading meetings…</div>}
           {!listLoading && !selectedId && <div className="p-6 text-[13px] text-[#5B5B5B]" data-testid="no-meeting">No meeting to show yet. Formal meetings (the kickoff, planning, standups, review, retrospective) appear here as the team holds them.</div>}
           {selectedId && meeting.loading && !shown && <div className="p-6 text-[13px] text-[#8E8E8E]" role="status">Loading the meeting…</div>}
@@ -237,8 +237,8 @@ export function StandupView({ initialMeetingId, onMeetingChange, initialLayout =
             <>
               <MeetingHeader view={shown} stream={meeting.stream} replaying={mode === 'replay'} timer={timer} />
               {meeting.stream === 'reconnecting' && mode === 'live' && !over && <div className="px-4 pt-3"><Notice kind="error">The connection to the meeting was lost. Reconnecting; nothing said meanwhile will be missed.</Notice></div>}
-              <div className="flex flex-wrap items-center gap-2 border-b border-[#E2E0D9] px-4 py-2" role="toolbar" aria-label="View">
-                <div role="tablist" aria-label="Standup view" className="flex rounded-lg border border-[#E2E0D9] bg-[#F4F3EE] p-0.5">
+              <div className="flex flex-wrap items-center gap-2 border-b border-[#E2E2E2] px-4 py-2" role="toolbar" aria-label="View">
+                <div role="tablist" aria-label="Standup view" className="flex rounded-lg border border-[#E2E2E2] bg-[#F5F5F5] p-0.5">
                   {LAYOUTS.map((l) => (
                     <button
                       key={l.id}
@@ -254,7 +254,7 @@ export function StandupView({ initialMeetingId, onMeetingChange, initialLayout =
                   ))}
                 </div>
                 {layout === 'call' && (
-                  <div role="group" aria-label="Call layout" className="flex rounded-lg border border-[#E2E0D9] bg-[#F4F3EE] p-0.5">
+                  <div role="group" aria-label="Call layout" className="flex rounded-lg border border-[#E2E2E2] bg-[#F5F5F5] p-0.5">
                     {(['grid', 'focus'] as const).map((l) => (
                       <button
                         key={l}
@@ -277,14 +277,14 @@ export function StandupView({ initialMeetingId, onMeetingChange, initialLayout =
                     aria-pressed={voice.enabled}
                     aria-label={voice.enabled ? 'Voice on: click to turn off' : 'Voice off: click to turn on'}
                     title={voice.supported ? 'Read the lines aloud (M)' : 'This browser cannot speak'}
-                    className="flex items-center gap-1 rounded-md border border-[#E2E0D9] px-2 py-1 text-[12px] disabled:opacity-40"
+                    className="flex items-center gap-1 rounded-md border border-[#E2E2E2] px-2 py-1 text-[12px] disabled:opacity-40"
                   >
                     {voice.enabled ? <Mic size={14} aria-hidden /> : <MicOff size={14} aria-hidden />} Voice
                   </button>
-                  {layout === 'call' && <button type="button" onClick={() => setTranscriptOpen((o) => !o)} aria-pressed={transcriptOpen} title="Live transcript (L)" className="rounded-md border border-[#E2E0D9] px-2 py-1 text-[12px] aria-pressed:bg-[#161616] aria-pressed:text-white">Live transcript</button>}
-                  <button type="button" onClick={() => setRecap(true)} title="Recap (R)" className="flex items-center gap-1 rounded-md border border-[#E2E0D9] px-2 py-1 text-[12px]"><FileText size={14} aria-hidden /> Recap</button>
-                  <button type="button" onClick={() => void openTranscript()} title="The whole transcript as text" className="rounded-md border border-[#E2E0D9] px-2 py-1 text-[12px]">Transcript</button>
-                  <button type="button" onClick={() => setHelp(true)} aria-label="Keyboard shortcuts" title="Shortcuts (?)" className="rounded-md border border-[#E2E0D9] p-1.5"><HelpCircle size={14} aria-hidden /></button>
+                  {layout === 'call' && <button type="button" onClick={() => setTranscriptOpen((o) => !o)} aria-pressed={transcriptOpen} title="Live transcript (L)" className="rounded-md border border-[#E2E2E2] px-2 py-1 text-[12px] aria-pressed:bg-[#161616] aria-pressed:text-white">Live transcript</button>}
+                  <button type="button" onClick={() => setRecap(true)} title="Recap (R)" className="flex items-center gap-1 rounded-md border border-[#E2E2E2] px-2 py-1 text-[12px]"><FileText size={14} aria-hidden /> Recap</button>
+                  <button type="button" onClick={() => void openTranscript()} title="The whole transcript as text" className="rounded-md border border-[#E2E2E2] px-2 py-1 text-[12px]">Transcript</button>
+                  <button type="button" onClick={() => setHelp(true)} aria-label="Keyboard shortcuts" title="Shortcuts (?)" className="rounded-md border border-[#E2E2E2] p-1.5"><HelpCircle size={14} aria-hidden /></button>
                 </div>
               </div>
               <div className="flex min-h-0 flex-1 flex-col gap-3 p-4">
@@ -314,10 +314,10 @@ export function StandupView({ initialMeetingId, onMeetingChange, initialLayout =
                 {meeting.actionError && <p role="alert" className="text-[12px] text-[#8F0000]">{meeting.actionError}</p>}
               </div>
               {replayBar ?? (
-                <div className="flex items-center justify-between border-t border-[#E2E0D9] px-4 py-2">
+                <div className="flex items-center justify-between border-t border-[#E2E2E2] px-4 py-2">
                   <span className="text-[11px] text-[#8E8E8E]">{live.last_sequence} events recorded</span>
                   <div className="flex items-center gap-2">
-                    {mode === 'live' && !over && <button type="button" onClick={() => setLinesPlaying((p) => !p)} aria-pressed={!linesPlaying} className="rounded-md border border-[#E2E0D9] px-2.5 py-1 text-[12px]">{linesPlaying ? 'Pause lines' : 'Resume lines'}</button>}
+                    {mode === 'live' && !over && <button type="button" onClick={() => setLinesPlaying((p) => !p)} aria-pressed={!linesPlaying} className="rounded-md border border-[#E2E2E2] px-2.5 py-1 text-[12px]">{linesPlaying ? 'Pause lines' : 'Resume lines'}</button>}
                     <button type="button" onClick={() => setMode('replay')} className="rounded-md border border-[#161616] px-3 py-1 text-[12px] font-semibold hover:bg-[#161616] hover:text-white">Replay this meeting</button>
                   </div>
                 </div>
@@ -334,7 +334,7 @@ export function StandupView({ initialMeetingId, onMeetingChange, initialLayout =
             <ActionItemsPanel items={shown.action_items} participants={participants} />
             <RiskDependencyPanel risks={shown.risks} dependencies={shown.dependencies} participants={participants} />
             {shown.summary && (
-              <section aria-label="Summary" className="rounded-lg border border-[#E2E0D9] bg-white p-3" data-testid="summary">
+              <section aria-label="Summary" className="rounded-lg border border-[#E2E2E2] bg-white p-3" data-testid="summary">
                 <h2 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5B5B5B]">Summary</h2>
                 <p className="mt-1 text-[12.5px] text-[#161616]">{shown.summary}</p>
               </section>
@@ -348,9 +348,9 @@ export function StandupView({ initialMeetingId, onMeetingChange, initialLayout =
       {transcript !== null && (
         <div role="dialog" aria-modal="true" aria-label="Transcript" className="fixed inset-0 z-[120] flex items-center justify-center bg-black/40 p-4">
           <div className="flex max-h-[85vh] w-full max-w-3xl flex-col rounded-xl bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-[#E2E0D9] px-4 py-2">
+            <div className="flex items-center justify-between border-b border-[#E2E2E2] px-4 py-2">
               <h2 className="text-[13px] font-semibold">Transcript</h2>
-              <button type="button" onClick={() => setTranscript(null)} autoFocus className="rounded-md border border-[#E2E0D9] px-2.5 py-1 text-[12px]">Close</button>
+              <button type="button" onClick={() => setTranscript(null)} autoFocus className="rounded-md border border-[#E2E2E2] px-2.5 py-1 text-[12px]">Close</button>
             </div>
             <pre data-testid="transcript-text" className="flex-1 overflow-auto whitespace-pre-wrap p-4 font-mono text-[12px] text-[#161616]">{transcript || 'The transcript is empty.'}</pre>
           </div>

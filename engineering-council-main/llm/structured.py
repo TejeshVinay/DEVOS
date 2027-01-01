@@ -94,12 +94,15 @@ class StructuredClient:
             started = time.monotonic()
             self._emit("start", stage, attempt, info=f"{len(prompt) + len(system) + len(feedback)} chars in")
             io.debug("[%s] request attempt %s model=%s\n--- system ---\n%s\n--- prompt ---\n%s%s", stage, attempt, s.model, system, prompt, feedback)
+            record = {"stage": stage, "model": s.model, "attempt": attempt, "status": "failed"}
+            self.usage.append(record)
             try:
                 text, tokens = await asyncio.wait_for(
                     self._call(prompt + feedback, schema, system, stage, attempt),
                     timeout=s.request_timeout_s + 15,
                 )
             except Exception as exc:  # SDK, network and timeout errors
+                record["seconds"] = round(time.monotonic() - started, 2)
                 io.debug("[%s] attempt %s failed: %s: %s", stage, attempt, type(exc).__name__, s.redact(str(exc)))
                 if not getattr(s, "allow_paid_retries", True):
                     self._emit("error", stage, attempt, info="Request failed; automatic replay disabled")
@@ -154,6 +157,7 @@ class StructuredClient:
                         self._emit("retry", stage, attempt, info=f"{_short(msg, 120)} — retrying in {wait:.0f}s")
                         await self._sleep(wait)
                 continue
+            record.update(tokens, status="invalid", seconds=round(time.monotonic() - started, 2))
             io.debug("[%s] reply attempt %s tokens=%s\n%s", stage, attempt, tokens, text)
             try:
                 obj = schema.model_validate_json(extract_json(text))
@@ -166,7 +170,7 @@ class StructuredClient:
                 )
                 continue
             seconds = round(time.monotonic() - started, 2)
-            self.usage.append({"stage": stage, "model": s.model, "seconds": seconds, **tokens})
+            record.update(status="success", seconds=seconds)
             self._emit("done", stage, attempt, info=f"{seconds}s, {tokens.get('output_tokens')} tokens out")
             return obj
         self._emit("error", stage, attempt, info=_short(last or "no usable response"))
@@ -180,4 +184,9 @@ class StructuredClient:
             max_tokens=self._settings.max_output_tokens if stage.startswith(BIG_STAGES) else self._settings.max_turn_tokens, temperature=0.5,
             on_thought=lambda piece: self._emit("thought", stage, attempt, text=piece), on_chunk=lambda piece: self._emit("chunk", stage, attempt, text=piece),
         )
-        return done.text, {"prompt_tokens": done.prompt_tokens, "output_tokens": done.output_tokens}
+        return done.text, {
+            "model": done.actual_model or self._settings.model,
+            "prompt_tokens": done.prompt_tokens, "output_tokens": done.output_tokens,
+            "cost": done.cost, "cached_input_tokens": done.cached_input_tokens,
+            "reasoning_tokens": done.reasoning_tokens,
+        }

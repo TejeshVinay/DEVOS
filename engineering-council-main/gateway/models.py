@@ -182,9 +182,14 @@ def validate_command(command: Any) -> Optional[str]:
     if kind == "sprint.start":
         if not text("brief"):
             return "brief is required"
+        if command.get("engine", "opencode") not in ("opencode", "agent"):
+            return "Choose OpenCode or Agent Runtime"
         team_size = command.get("teamSize")
         if team_size is not None and not (isinstance(team_size, int) and not isinstance(team_size, bool) and 1 <= team_size <= 6):
             return "teamSize must be a whole number from 1 to 6"
+        model = command.get("opencodeModel")
+        if model is not None and (not isinstance(model, str) or len(model) > 128 or "/" not in model):
+            return "Invalid OpenCode model"
         constraints = command.get("constraints")
         if constraints is not None and not (isinstance(constraints, list) and all(isinstance(c, str) for c in constraints)):
             return "constraints must be a list of strings"

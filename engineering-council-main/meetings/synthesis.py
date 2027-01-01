@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import Callable, TypeVar
 
 from pydantic import BaseModel
@@ -23,6 +24,8 @@ from meetings.models import (
     Spec,
     SpecDraft,
     TechnicalSpec,
+    ArchitectureSpec,
+    VerificationSpec,
 )
 
 T = TypeVar("T", bound=BaseModel)
@@ -220,7 +223,7 @@ def sanitize_technical(tech: TechnicalSpec, req_ids: set[str]) -> TechnicalSpec:
 
 
 async def build_spec(
-    llm: LLM, ctx: str, project_name: str, decisions: list[Decision], answers: list[Answer], warnings: list[str], *, store=None
+    llm: LLM, ctx: str, project_name: str, decisions: list[Decision], answers: list[Answer], warnings: list[str], *, store=None, parallel=False
 ) -> tuple[Spec, list[str]]:
     notes: list[str] = []
     system = prompts.system_for("arbiter", "mermaid")
@@ -237,11 +240,37 @@ async def build_spec(
         notes.append("Product spec kept cross-reference errors after one retry; dangling references were removed: " + "; ".join(errs[:5]))
         product = sanitize_product(product, decisions)
     req_ids = {r.id for r in product.requirements}
-    tech, errs = await _generate_checked(
-        llm, prompts.technical_spec_prompt(ctx, decisions, product) +
-        "\nReturn compact JSON. Use brief descriptions and omit optional diagrams, which are generated locally.", TechnicalSpec,
-        lambda t: validate_technical(t, req_ids), "spec_technical", system,
-    )
+    prompt = prompts.technical_spec_prompt(ctx, decisions, product)
+    if parallel:
+        async def part(schema, stage, instructions):
+            saved = store.load(stage + ".json", schema) if store else None
+            if saved is not None:
+                return saved
+            result = await llm.generate(prompt + instructions, schema, stage=stage, system=system)
+            if store:
+                store.save(stage + ".json", result)
+            return result
+
+        parts = await asyncio.gather(
+            part(ArchitectureSpec, "spec_architecture",
+                 "\nReturn only architecture, interfaces, flows and implementation order. Use concise descriptions."),
+            part(VerificationSpec, "spec_verification",
+                 "\nReturn only operational requirements, UI, errors and verification. Use the binding decisions "
+                 "and requirement IDs. Avoid inventing paths or interfaces. Keep checks concise."),
+            return_exceptions=True,
+        )
+        for result in parts:
+            if isinstance(result, BaseException):
+                raise result
+        tech = TechnicalSpec(**parts[0].model_dump(), **parts[1].model_dump())
+        errs = validate_technical(tech, req_ids)
+        if errs and store:
+            for stage in ("spec_architecture", "spec_verification"):
+                store.path(stage + ".json").unlink(missing_ok=True)
+    else:
+        tech, errs = await _generate_checked(
+            llm, prompt, TechnicalSpec, lambda t: validate_technical(t, req_ids), "spec_technical", system,
+        )
     if errs:
         notes.append("Technical spec kept cross-reference errors after one retry; dangling references were removed: " + "; ".join(errs[:5]))
         tech = sanitize_technical(tech, req_ids)

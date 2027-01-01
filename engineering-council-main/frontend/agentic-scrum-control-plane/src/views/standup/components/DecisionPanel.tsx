@@ -3,10 +3,10 @@ import type { StandupDecision, StandupParticipant } from '../models/standup';
 
 const ORDER: StandupDecision['status'][] = ['proposed', 'accepted', 'deferred', 'rejected'];
 const BADGE: Record<StandupDecision['status'], string> = {
-  proposed: 'border-[#1F5FA8]/40 bg-[#1F5FA8]/10 text-[#14447D]',
-  accepted: 'border-[#0F8A4B]/40 bg-[#0F8A4B]/10 text-[#0B6636]',
+  proposed: 'border-[#555555]/40 bg-[#555555]/10 text-[#444444]',
+  accepted: 'border-[#161616]/40 bg-[#161616]/10 text-[#161616]',
   rejected: 'border-[#E60000]/40 bg-[#E60000]/10 text-[#8F0000]',
-  deferred: 'border-[#B8860B]/50 bg-[#FFF7E0] text-[#6B4E00]',
+  deferred: 'border-[#B60000]/50 bg-[#FFF0F0] text-[#990000]',
 };
 const LABEL: Record<StandupDecision['status'], string> = { proposed: 'Proposed', accepted: 'Accepted', rejected: 'Rejected', deferred: 'Deferred' };
 
@@ -19,7 +19,7 @@ export function DecisionPanel({ decisions, participants }: { decisions: StandupD
       {sorted.length === 0 && <p className="text-[13px] text-[#8E8E8E]">No decision has been proposed yet.</p>}
       <ul className="space-y-1.5" role="list">
         {sorted.map((d) => (
-          <li key={d.decision_id} data-testid="decision" data-status={d.status} className="rounded-lg border border-[#E2E0D9] bg-white p-2.5">
+          <li key={d.decision_id} data-testid="decision" data-status={d.status} className="rounded-lg border border-[#E2E2E2] bg-white p-2.5">
             <div className="flex items-start justify-between gap-2">
               <span className="text-[13px] font-medium text-[#161616]">{d.title}</span>
               <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[10.5px] font-semibold ${BADGE[d.status]}`}>{LABEL[d.status]}</span>

@@ -14,14 +14,14 @@ export const SprintsPanel: React.FC<SprintsPanelProps> = ({ sprints, totalMerged
       <span>{totalMerged} feature{totalMerged === 1 ? '' : 's'} merged in total</span>
     </div>
     {sprints.map((sprint) => (
-      <div key={sprint.id} className="p-3 rounded-xl border border-[#E7E6DF] bg-[#FCFCFB]">
+      <div key={sprint.id} className="p-3 rounded-xl border border-[#E6E6E6] bg-[#FFFFFF]">
         <div className="flex items-center justify-between gap-3 text-xs">
           <span className="font-semibold text-[#161616] truncate">{sprint.title}</span>
           <span className="font-mono text-[#5B5B5B] shrink-0">
             {sprint.status === 'active' ? (sprint.phase || 'running') : 'closed'} · {Math.round(sprint.progress)}%
           </span>
         </div>
-        <div className="mt-2 h-1.5 w-full bg-[#EAE9E2] rounded-full overflow-hidden">
+        <div className="mt-2 h-1.5 w-full bg-[#EAEAEA] rounded-full overflow-hidden">
           <div className="h-full bg-[#161616] rounded-full" style={{ width: `${Math.max(0, Math.min(100, sprint.progress))}%` }} />
         </div>
       </div>

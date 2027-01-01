@@ -495,6 +495,11 @@ class TeamBridge:
             run.docs_approval_ids.add(qid)
             run.set_phase("prd")
             publish_documents(run, "in_review")
+            if hasattr(run.settings, "handoff"):
+                state = run.settings.handoff.read(run.meeting_dir)
+                if state["verified"] and state["approved"] == state["versions"]:
+                    run.resolve_approval(qid, "Approve")
+                    return
         options = ["Approve", "Decline"]
         run.questions.open(
             "prd" if is_docs else "decisions", "documents" if is_docs else "approval",

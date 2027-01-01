@@ -92,7 +92,7 @@ export const PRDPhase: React.FC<PRDPhaseProps> = ({ agents, onAcceptAllAndAdvanc
           )}
         </AnimatePresence>
 
-        <div className="relative z-10 w-full bg-[#FCFCFB] border border-[#E7E6DF] rounded-2xl p-8 shadow-sm">
+        <div className="relative z-10 w-full bg-[#FFFFFF] border border-[#E6E6E6] rounded-2xl p-8 shadow-sm">
           {/* Title */}
           <h1 className="text-[22px] font-semibold text-[#161616] mb-1 tracking-tight">
             # Product Requirements: Agentic SDLC Control Plane
@@ -101,14 +101,14 @@ export const PRDPhase: React.FC<PRDPhaseProps> = ({ agents, onAcceptAllAndAdvanc
             Scrum Master synthesized · Ratified by Business SME directive
           </p>
 
-          <hr className="border-[#E7E6DF] mb-6" />
+          <hr className="border-[#E6E6E6] mb-6" />
 
           {/* Section 1: Problem & Invariants with Agent-01 cursor */}
           <div className="relative mb-6">
             {/* Live presence indicator caret in margin */}
             <div className="absolute -left-7 top-1 flex items-center group">
               <span className="w-2 h-4 bg-[#E60000] rounded-sm" />
-              <span className="absolute left-3 px-1.5 py-0.5 rounded bg-[#161616] text-[#FCFCFB] text-[9.5px] font-mono whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity">
+              <span className="absolute left-3 px-1.5 py-0.5 rounded bg-[#161616] text-[#FFFFFF] text-[9.5px] font-mono whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity">
                 Agent-01 (Frontend)
               </span>
             </div>
@@ -125,7 +125,7 @@ export const PRDPhase: React.FC<PRDPhaseProps> = ({ agents, onAcceptAllAndAdvanc
           <div className="relative mb-6">
             <div className="absolute -left-7 top-1 flex items-center group">
               <span className="w-2 h-4 bg-[#161616] rounded-sm" />
-              <span className="absolute left-3 px-1.5 py-0.5 rounded bg-[#161616] text-[#FCFCFB] text-[9.5px] font-mono whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity">
+              <span className="absolute left-3 px-1.5 py-0.5 rounded bg-[#161616] text-[#FFFFFF] text-[9.5px] font-mono whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity">
                 Agent-03 (Backend)
               </span>
             </div>
@@ -146,7 +146,7 @@ export const PRDPhase: React.FC<PRDPhaseProps> = ({ agents, onAcceptAllAndAdvanc
                 transition={{ repeat: Infinity, duration: 1.2 }}
                 className="w-2 h-4 bg-[#E60000] rounded-sm"
               />
-              <span className="absolute left-3 px-1.5 py-0.5 rounded bg-[#E60000] text-[#FCFCFB] text-[9.5px] font-mono whitespace-nowrap">
+              <span className="absolute left-3 px-1.5 py-0.5 rounded bg-[#E60000] text-[#FFFFFF] text-[9.5px] font-mono whitespace-nowrap">
                 Agent-06 (Reviewing...)
               </span>
             </div>
@@ -162,7 +162,7 @@ export const PRDPhase: React.FC<PRDPhaseProps> = ({ agents, onAcceptAllAndAdvanc
       </div>
 
       {/* Acceptance Tracker directly beneath document (§3.3) */}
-      <div className="w-full mt-6 flex flex-col sm:flex-row items-center justify-between p-4 bg-[#FCFCFB] border border-[#E7E6DF] rounded-xl">
+      <div className="w-full mt-6 flex flex-col sm:flex-row items-center justify-between p-4 bg-[#FFFFFF] border border-[#E6E6E6] rounded-xl">
         <div className="flex items-center gap-3 mb-3 sm:mb-0">
           <span className="text-xs font-semibold text-[#161616]">Acceptance</span>
           
@@ -176,7 +176,7 @@ export const PRDPhase: React.FC<PRDPhaseProps> = ({ agents, onAcceptAllAndAdvanc
                   className={`w-2.5 h-2.5 rounded-full transition-all duration-300 ${
                     isAccepted
                       ? 'bg-[#161616]'
-                      : 'bg-[#FCFCFB] border-2 border-[#E60000] animate-pulse'
+                      : 'bg-[#FFFFFF] border-2 border-[#E60000] animate-pulse'
                   }`}
                   title={`${agent.name}: ${isAccepted ? 'Approved' : 'Reviewing section 3'}`}
                 />
@@ -194,7 +194,7 @@ export const PRDPhase: React.FC<PRDPhaseProps> = ({ agents, onAcceptAllAndAdvanc
           {!isFullyAccepted ? (
             <button
               onClick={handleFinalSignoff}
-              className="flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-[#F4F3EE] hover:bg-[#EAE9E2] border border-[#E7E6DF] text-xs font-medium text-[#161616] transition-colors"
+              className="flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-[#F5F5F5] hover:bg-[#EAEAEA] border border-[#E6E6E6] text-xs font-medium text-[#161616] transition-colors"
             >
               <span>Agent-06 is reviewing section 3</span>
               <span className="text-[#E60000] font-mono text-[11px]">→ Sign off</span>

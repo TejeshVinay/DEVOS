@@ -42,15 +42,15 @@ export const Spine: React.FC<SpineProps> = ({
           initial={{ opacity: 0, y: -8 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -8 }}
-          className="phase-return absolute -top-1 left-24 max-sm:left-2 z-50 whitespace-nowrap"
+          className="phase-return absolute top-1 left-1/2 -translate-x-1/2 z-50 whitespace-nowrap"
         >
           <button
             onClick={onReturnToLive}
-            className="flex items-center gap-1.5 px-3 max-sm:px-1 py-1.5 rounded-full bg-[#161616] text-[#FCFCFB] text-xs font-medium shadow-md hover:bg-black transition-transform active:scale-95"
+            className="flex items-center gap-1 px-2 py-1.5 rounded-full bg-[#161616] text-[#FCFCFB] text-xs font-medium shadow-md hover:bg-black transition-transform active:scale-95"
           >
-            <span className="max-sm:hidden">{isLive ? 'Return to live' : 'Current phase'}</span>
-            <span className="sm:hidden">Back</span>
-            <span className="w-1.5 h-1.5 rounded-full bg-[#E60000] animate-ping max-sm:hidden" />
+            <span className="sr-only">{isLive ? 'Return to live' : 'Current phase'}</span>
+            <span className="text-[11px]" aria-hidden="true">Back</span>
+            <span className="w-1.5 h-1.5 rounded-full bg-[#E60000] animate-ping hidden" />
             <ArrowRight className="w-3 h-3 text-[#FCFCFB]" />
           </button>
         </motion.div>

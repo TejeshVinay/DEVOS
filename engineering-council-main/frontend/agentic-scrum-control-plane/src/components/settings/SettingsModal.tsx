@@ -84,10 +84,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.98, y: 8 }}
         transition={{ type: 'spring', stiffness: 420, damping: 36 }}
-        className="relative z-10 w-full max-w-[840px] h-[580px] bg-[#FCFCFB] border border-[#E7E6DF] rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+        className="relative z-10 w-full max-w-[840px] h-[580px] bg-[#FFFFFF] border border-[#E6E6E6] rounded-2xl shadow-2xl flex flex-col overflow-hidden"
       >
         {/* Header */}
-        <div className="h-14 border-b border-[#E7E6DF] px-6 flex items-center justify-between">
+        <div className="h-14 border-b border-[#E6E6E6] px-6 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="text-sm font-semibold text-[#161616]">Settings</span>
             <span className="text-xs text-[#8E8E8E]">/</span>
@@ -95,7 +95,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-[#8E8E8E] hover:text-[#161616] hover:bg-[#F4F3EE] transition-colors"
+            className="p-1.5 rounded-lg text-[#8E8E8E] hover:text-[#161616] hover:bg-[#F5F5F5] transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -104,12 +104,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         {/* Body Split */}
         <div className="flex-1 flex overflow-hidden">
           {/* Left Navigation Tabs */}
-          <div className="w-44 border-r border-[#E7E6DF] bg-[#F4F3EE] p-3 space-y-1">
+          <div className="w-44 border-r border-[#E6E6E6] bg-[#F5F5F5] p-3 space-y-1">
             <button
               onClick={() => setActiveTab('agents')}
               className={`w-full text-left px-3 py-2 rounded-xl text-xs font-medium transition-colors ${
                 activeTab === 'agents'
-                  ? 'bg-[#FCFCFB] text-[#161616] shadow-xs'
+                  ? 'bg-[#FFFFFF] text-[#161616] shadow-xs'
                   : 'text-[#5B5B5B] hover:text-[#161616]'
               }`}
             >
@@ -119,7 +119,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               onClick={() => setActiveTab('skills')}
               className={`w-full text-left px-3 py-2 rounded-xl text-xs font-medium transition-colors ${
                 activeTab === 'skills'
-                  ? 'bg-[#FCFCFB] text-[#161616] shadow-xs'
+                  ? 'bg-[#FFFFFF] text-[#161616] shadow-xs'
                   : 'text-[#5B5B5B] hover:text-[#161616]'
               }`}
             >
@@ -129,7 +129,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               onClick={() => setActiveTab('meets')}
               className={`w-full text-left px-3 py-2 rounded-xl text-xs font-medium transition-colors ${
                 activeTab === 'meets'
-                  ? 'bg-[#FCFCFB] text-[#161616] shadow-xs'
+                  ? 'bg-[#FFFFFF] text-[#161616] shadow-xs'
                   : 'text-[#5B5B5B] hover:text-[#161616]'
               }`}
             >
@@ -139,7 +139,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               onClick={() => setActiveTab('general')}
               className={`w-full text-left px-3 py-2 rounded-xl text-xs font-medium transition-colors ${
                 activeTab === 'general'
-                  ? 'bg-[#FCFCFB] text-[#161616] shadow-xs'
+                  ? 'bg-[#FFFFFF] text-[#161616] shadow-xs'
                   : 'text-[#5B5B5B] hover:text-[#161616]'
               }`}
             >
@@ -152,7 +152,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             {/* AGENTS PANE (§6.1) */}
             {activeTab === 'agents' && (
               <div>
-                <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#E7E6DF]">
+                <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#E6E6E6]">
                   <div>
                     <h3 className="text-sm font-semibold text-[#161616]">
                       Developer Agents Bench
@@ -181,7 +181,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         animate={{ opacity: 1, scale: 1 }}
                         exit={{ opacity: 0, scale: 0.95 }}
                         transition={{ duration: 0.2 }}
-                        className="p-3 rounded-xl border border-[#E7E6DF] bg-[#FCFCFB] hover:border-[#D5D3CA] transition-all flex items-center justify-between group"
+                        className="p-3 rounded-xl border border-[#E6E6E6] bg-[#FFFFFF] hover:border-[#D4D4D4] transition-all flex items-center justify-between group"
                       >
                         <div className="flex items-center gap-3">
                           <span
@@ -214,13 +214,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                   onRemoveAgent(agent.id);
                                   setConfirmRemoveId(null);
                                 }}
-                                className="px-2 py-0.5 rounded bg-[#E60000] text-[#FCFCFB] text-[11px] font-medium"
+                                className="px-2 py-0.5 rounded bg-[#E60000] text-[#FFFFFF] text-[11px] font-medium"
                               >
                                 Remove
                               </button>
                               <button
                                 onClick={() => setConfirmRemoveId(null)}
-                                className="px-2 py-0.5 rounded bg-[#F4F3EE] text-[#5B5B5B] text-[11px]"
+                                className="px-2 py-0.5 rounded bg-[#F5F5F5] text-[#5B5B5B] text-[11px]"
                               >
                                 Cancel
                               </button>
@@ -228,7 +228,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           ) : (
                             <button
                               onClick={() => setConfirmRemoveId(agent.id)}
-                              className="opacity-0 group-hover:opacity-100 p-1 text-[#8E8E8E] hover:text-[#E60000] transition-all rounded hover:bg-[#F4F3EE]"
+                              className="opacity-0 group-hover:opacity-100 p-1 text-[#8E8E8E] hover:text-[#E60000] transition-all rounded hover:bg-[#F5F5F5]"
                               title="Remove agent from bench"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -243,7 +243,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 {/* + Add Developer Agent button & caption (§6.1) */}
                 <button
                   onClick={onAddAgent}
-                  className="w-full py-2.5 rounded-xl border border-dashed border-[#161616]/30 hover:border-[#161616] text-xs font-medium text-[#161616] hover:bg-[#F4F3EE] transition-all flex items-center justify-center gap-2 active:scale-98"
+                  className="w-full py-2.5 rounded-xl border border-dashed border-[#161616]/30 hover:border-[#161616] text-xs font-medium text-[#161616] hover:bg-[#F5F5F5] transition-all flex items-center justify-center gap-2 active:scale-98"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>+ Add developer agent</span>
@@ -257,7 +257,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             {/* SKILLS PANE (§6.2) */}
             {activeTab === 'skills' && (
               <div>
-                <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#E7E6DF]">
+                <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#E6E6E6]">
                   <div>
                     <h3 className="text-sm font-semibold text-[#161616]">
                       Skill Library
@@ -276,13 +276,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   {skills.map((skill) => (
                     <div
                       key={skill.id}
-                      className="p-3 rounded-xl border border-[#E7E6DF] bg-[#FCFCFB] flex items-center justify-between text-xs"
+                      className="p-3 rounded-xl border border-[#E6E6E6] bg-[#FFFFFF] flex items-center justify-between text-xs"
                     >
                       <div className="flex items-center gap-2.5">
                         <span className="w-2 h-2 rounded-xs bg-[#161616]" />
                         <span className="font-semibold text-[#161616]">{skill.name}</span>
                         {skill.isNew && (
-                          <span className="px-1.5 py-0.2 rounded text-[9.5px] font-mono uppercase bg-[#161616] text-[#FCFCFB]">
+                          <span className="px-1.5 py-0.2 rounded text-[9.5px] font-mono uppercase bg-[#161616] text-[#FFFFFF]">
                             new
                           </span>
                         )}
@@ -304,7 +304,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       animate={{ opacity: 1, height: 'auto' }}
                       exit={{ opacity: 0, height: 0 }}
                       onSubmit={handleSaveSkill}
-                      className="p-4 rounded-xl border border-[#161616] bg-[#FCFCFB] space-y-3 mb-4"
+                      className="p-4 rounded-xl border border-[#161616] bg-[#FFFFFF] space-y-3 mb-4"
                     >
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-semibold text-[#161616]">
@@ -329,7 +329,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           value={newSkillName}
                           onChange={(e) => setNewSkillName(e.target.value)}
                           placeholder="e.g., Security, QA, Performance"
-                          className="w-full px-3 py-1.5 text-xs bg-[#F4F3EE] border border-[#E7E6DF] rounded-lg focus:outline-none focus:border-[#161616]"
+                          className="w-full px-3 py-1.5 text-xs bg-[#F5F5F5] border border-[#E6E6E6] rounded-lg focus:outline-none focus:border-[#161616]"
                         />
                       </div>
 
@@ -342,7 +342,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           value={newSkillInstructions}
                           onChange={(e) => setNewSkillInstructions(e.target.value)}
                           placeholder="# Skill Guidelines&#10;- Core invariants and protocols"
-                          className="w-full px-3 py-1.5 text-xs bg-[#F4F3EE] border border-[#E7E6DF] rounded-lg focus:outline-none focus:border-[#161616] font-mono"
+                          className="w-full px-3 py-1.5 text-xs bg-[#F5F5F5] border border-[#E6E6E6] rounded-lg focus:outline-none focus:border-[#161616] font-mono"
                         />
                       </div>
 
@@ -356,7 +356,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         </button>
                         <button
                           type="submit"
-                          className="px-4 py-1.5 rounded-lg bg-[#161616] text-[#FCFCFB] text-xs font-medium hover:bg-black transition-colors"
+                          className="px-4 py-1.5 rounded-lg bg-[#161616] text-[#FFFFFF] text-xs font-medium hover:bg-black transition-colors"
                         >
                           Save Skill
                         </button>
@@ -365,7 +365,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   ) : (
                     <button
                       onClick={() => setIsAddingSkill(true)}
-                      className="w-full py-2.5 rounded-xl border border-dashed border-[#161616]/30 hover:border-[#161616] text-xs font-medium text-[#161616] hover:bg-[#F4F3EE] transition-all flex items-center justify-center gap-2 active:scale-98"
+                      className="w-full py-2.5 rounded-xl border border-dashed border-[#161616]/30 hover:border-[#161616] text-xs font-medium text-[#161616] hover:bg-[#F5F5F5] transition-all flex items-center justify-center gap-2 active:scale-98"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>+ Add skill</span>
@@ -378,7 +378,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             {/* MEETS & CADENCE PANE (§6.3) */}
             {activeTab === 'meets' && (
               <div className="space-y-5">
-                <div className="pb-3 border-b border-[#E7E6DF]">
+                <div className="pb-3 border-b border-[#E6E6E6]">
                   <h3 className="text-sm font-semibold text-[#161616]">
                     Meeting Cadence & Cutoff Controls
                   </h3>
@@ -401,8 +401,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         onClick={() => setCutoffMinutes(mins)}
                         className={`px-3 py-1.5 rounded-lg text-xs font-mono font-medium transition-all ${
                           cutoffMinutes === mins
-                            ? 'bg-[#161616] text-[#FCFCFB]'
-                            : 'bg-[#F4F3EE] text-[#5B5B5B] hover:text-[#161616]'
+                            ? 'bg-[#161616] text-[#FFFFFF]'
+                            : 'bg-[#F5F5F5] text-[#5B5B5B] hover:text-[#161616]'
                         }`}
                       >
                         {mins} minutes
@@ -411,7 +411,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
                 </div>
 
-                <div className="pt-4 border-t border-[#E7E6DF]">
+                <div className="pt-4 border-t border-[#E6E6E6]">
                   <label className="block text-xs font-medium text-[#161616] mb-1">
                     Daily Autonomous Standup
                   </label>
@@ -419,11 +419,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     type="text"
                     value={standupTime}
                     onChange={(e) => setStandupTime(e.target.value)}
-                    className="w-full max-w-xs px-3 py-1.5 text-xs bg-[#F4F3EE] border border-[#E7E6DF] rounded-lg font-mono focus:outline-none focus:border-[#161616]"
+                    className="w-full max-w-xs px-3 py-1.5 text-xs bg-[#F5F5F5] border border-[#E6E6E6] rounded-lg font-mono focus:outline-none focus:border-[#161616]"
                   />
                 </div>
 
-                <div className="pt-4 border-t border-[#E7E6DF]">
+                <div className="pt-4 border-t border-[#E6E6E6]">
                   <label className="block text-xs font-medium text-[#161616] mb-1">
                     Business SME Review Cadence
                   </label>
@@ -431,7 +431,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     type="text"
                     value={reviewCadence}
                     onChange={(e) => setReviewCadence(e.target.value)}
-                    className="w-full max-w-xs px-3 py-1.5 text-xs bg-[#F4F3EE] border border-[#E7E6DF] rounded-lg font-mono focus:outline-none focus:border-[#161616]"
+                    className="w-full max-w-xs px-3 py-1.5 text-xs bg-[#F5F5F5] border border-[#E6E6E6] rounded-lg font-mono focus:outline-none focus:border-[#161616]"
                   />
                 </div>
               </div>
@@ -440,7 +440,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             {/* GENERAL PANE (§6.3) */}
             {activeTab === 'general' && (
               <div className="space-y-4">
-                <div className="pb-3 border-b border-[#E7E6DF]">
+                <div className="pb-3 border-b border-[#E6E6E6]">
                   <h3 className="text-sm font-semibold text-[#161616]">
                     General Environment Settings
                   </h3>
@@ -450,7 +450,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
 
                 <div className="space-y-3 text-xs">
-                  <div className="flex items-center justify-between p-3 rounded-xl bg-[#F4F3EE] border border-[#E7E6DF]">
+                  <div className="flex items-center justify-between p-3 rounded-xl bg-[#F5F5F5] border border-[#E6E6E6]">
                     <div>
                       <span className="font-semibold text-[#161616] block">
                         Generative UI Auto-Advance
@@ -459,12 +459,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         Advance focus stage immediately when milestone is accepted
                       </span>
                     </div>
-                    <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-mono text-[11px] font-semibold">
+                    <span className="px-2 py-0.5 rounded bg-[#F2F2F2] text-[#161616] font-mono text-[11px] font-semibold">
                       ENABLED
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-between p-3 rounded-xl bg-[#F4F3EE] border border-[#E7E6DF]">
+                  <div className="flex items-center justify-between p-3 rounded-xl bg-[#F5F5F5] border border-[#E6E6E6]">
                     <div>
                       <span className="font-semibold text-[#161616] block">
                         Kowalski-Style Checkmark Animations
@@ -473,12 +473,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         Draw SVG path instead of instant bounce
                       </span>
                     </div>
-                    <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-mono text-[11px] font-semibold">
+                    <span className="px-2 py-0.5 rounded bg-[#F2F2F2] text-[#161616] font-mono text-[11px] font-semibold">
                       ACTIVE
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-between p-3 rounded-xl bg-[#F4F3EE] border border-[#E7E6DF]">
+                  <div className="flex items-center justify-between p-3 rounded-xl bg-[#F5F5F5] border border-[#E6E6E6]">
                     <div>
                       <span className="font-semibold text-[#161616] block">
                         Reduced Motion Support

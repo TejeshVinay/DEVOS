@@ -57,7 +57,7 @@ function QuestionCard({ q, asker, autopilot, disabled, onAnswer }: { q: StandupQ
           disabled={disabled || busy}
           onChange={(e) => setText(e.target.value)}
           placeholder="Or answer in your own words"
-          className="min-w-0 flex-1 rounded-md border border-[#E2E0D9] px-2 py-1.5 text-[12.5px] focus:border-[#161616] focus:outline-none disabled:bg-[#F4F3EE]"
+          className="min-w-0 flex-1 rounded-md border border-[#E2E2E2] px-2 py-1.5 text-[12.5px] focus:border-[#161616] focus:outline-none disabled:bg-[#F5F5F5]"
         />
         <button type="submit" disabled={disabled || busy || !text.trim()} className="rounded-md bg-[#161616] px-3 py-1.5 text-[12px] font-semibold text-white disabled:opacity-40">Answer</button>
       </form>

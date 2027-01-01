@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { StandupTimelineEntry, Tone } from '../models/standup';
 
 const TONE_BORDER: Record<Tone, string> = {
-  plain: 'border-l-[#E2E0D9]', warn: 'border-l-[#B8860B]', danger: 'border-l-[#E60000]', success: 'border-l-[#0F8A4B]', ask: 'border-l-[#1F5FA8]', info: 'border-l-[#7B3FA0]',
+  plain: 'border-l-[#E2E2E2]', warn: 'border-l-[#B60000]', danger: 'border-l-[#E60000]', success: 'border-l-[#161616]', ask: 'border-l-[#555555]', info: 'border-l-[#444444]',
 };
 
 const KIND_LABEL: Record<string, string> = {
@@ -44,7 +44,7 @@ export function MeetingTimeline({ entries, highlight, onOpenTranscript }: { entr
               Show joins and setup ({hidden})
             </label>
           )}
-          {onOpenTranscript && <button type="button" onClick={onOpenTranscript} className="text-[11px] font-medium text-[#1F5FA8] underline-offset-2 hover:underline">Open transcript</button>}
+          {onOpenTranscript && <button type="button" onClick={onOpenTranscript} className="text-[11px] font-medium text-[#555555] underline-offset-2 hover:underline">Open transcript</button>}
         </div>
       </div>
       <div
@@ -58,7 +58,7 @@ export function MeetingTimeline({ entries, highlight, onOpenTranscript }: { entr
           const el = e.currentTarget;
           following.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
         }}
-        className="max-h-[60vh] min-h-[220px] flex-1 space-y-2 overflow-y-auto rounded-lg border border-[#E2E0D9] bg-[#FBFAF7] p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#161616]"
+        className="max-h-[60vh] min-h-[220px] flex-1 space-y-2 overflow-y-auto rounded-lg border border-[#E2E2E2] bg-[#FBFAF7] p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#161616]"
       >
         {shown.length === 0 && <p className="text-[13px] text-[#8E8E8E]">Nothing has been said yet.</p>}
         {shown.map((entry) => (
@@ -67,12 +67,12 @@ export function MeetingTimeline({ entries, highlight, onOpenTranscript }: { entr
             data-testid="timeline-entry"
             data-kind={entry.event_type}
             data-sequence={entry.sequence}
-            className={`rounded-md border border-l-4 bg-white px-3 py-2 ${TONE_BORDER[entry.tone] ?? TONE_BORDER.plain} ${highlight === entry.sequence ? 'border-[#161616] ring-1 ring-[#161616]' : 'border-[#E2E0D9]'}`}
+            className={`rounded-md border border-l-4 bg-white px-3 py-2 ${TONE_BORDER[entry.tone] ?? TONE_BORDER.plain} ${highlight === entry.sequence ? 'border-[#161616] ring-1 ring-[#161616]' : 'border-[#E2E2E2]'}`}
           >
             <div className="flex flex-wrap items-center gap-x-2 text-[11px] text-[#5B5B5B]">
               <span className="font-mono text-[#8E8E8E]">{entry.elapsed}</span>
               <span className="font-semibold text-[#161616]">{entry.actor_name}</span>
-              <span className="rounded-[3px] bg-[#F4F3EE] px-1.5 py-0.5 text-[10px] uppercase tracking-[0.08em]">{KIND_LABEL[entry.event_type] ?? entry.event_type.replace(/_/g, ' ')}</span>
+              <span className="rounded-[3px] bg-[#F5F5F5] px-1.5 py-0.5 text-[10px] uppercase tracking-[0.08em]">{KIND_LABEL[entry.event_type] ?? entry.event_type.replace(/_/g, ' ')}</span>
             </div>
             <p className={`mt-0.5 whitespace-pre-wrap break-words text-[13px] ${SPOKEN.has(entry.event_type) ? 'text-[#161616]' : 'text-[#5B5B5B]'}`}>{entry.text}</p>
           </article>

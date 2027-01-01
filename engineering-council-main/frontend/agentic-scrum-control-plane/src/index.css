@@ -7,12 +7,12 @@
     --ubs-ink: #161616;
     --ubs-slate: #5B5B5B;
     --ubs-slate-light: #8E8E8E;
-    --ubs-chalk: #F4F3EE;
-    --ubs-chalk-dark: #EAE9E2;
-    --ubs-paper: #FCFCFB;
+    --ubs-chalk: #F5F5F5;
+    --ubs-chalk-dark: #EAEAEA;
+    --ubs-paper: #FFFFFF;
     --ubs-white: #FFFFFF;
-    --ubs-line: #E7E6DF;
-    --ubs-line-strong: #D5D3CA;
+    --ubs-line: #E6E6E6;
+    --ubs-line-strong: #D4D4D4;
     --ubs-border: rgba(22, 22, 22, 0.08);
     --glass-bg: rgba(252, 252, 251, 0.88);
     --shadow-01: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.03);
@@ -50,16 +50,25 @@
     display: none;
   }
 
+  .deck-shell aside[data-mobile-open="true"] {
+    display: flex;
+    position: absolute;
+    inset-block: 0;
+    right: 0;
+    width: min(340px, 90vw);
+    z-index: 31;
+  }
+
   .deck-shell main {
     min-width: 0;
   }
 }
 
-@media (max-width: 700px) {
+@media (max-width: 1100px) {
   .deck-shell aside.w-\[64px\] {
     width: 100%;
     padding-block: 4px;
-    border-bottom: 1px solid #e2e0d9;
+    border-bottom: 1px solid #e2e2e2;
   }
 }
 
@@ -140,6 +149,11 @@
 .edge-pulse {
   stroke-dasharray: 8 6;
   animation: edgeDash 1.2s linear infinite;
+}
+
+@keyframes copy-check {
+  from { transform: scale(0.5); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
 }
 
 @keyframes edgeDash {

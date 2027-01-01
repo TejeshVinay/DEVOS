@@ -48,7 +48,7 @@ def meeting_settings():
     from meetings.config import load_settings
     return replace(load_settings(env_file=Path(__file__).resolve().parents[1]/'.env'),
                    max_concurrency=3, max_attempts=1, max_quota_waits=0, allow_paid_retries=False,
-                   conversation_max_turns=9, max_output_tokens=32768, max_turn_tokens=8192)
+                   conversation_max_turns=6, parallel_technical_spec=True, max_output_tokens=32768, max_turn_tokens=8192)
 
 
 def configure():

@@ -45,6 +45,8 @@ def _norm_list(values: list[str]) -> list[str]:
 
 
 class MeetingInput(BaseModel):
+    engine: Literal["opencode", "agent"] = "opencode"
+    opencode_model: str | None = None
     project_name: str
     problem: str
     constraints: list[str] = Field(default_factory=list)
@@ -440,7 +442,7 @@ class Step(BaseModel):
     depends_on: list[int] = Field(default_factory=list)
 
 
-class TechnicalSpec(BaseModel):
+class ArchitectureSpec(BaseModel):
     tech_choices: list[TechChoice]
     components: list[ArchComponent]
     runtime_flows: list[Flow]
@@ -449,6 +451,10 @@ class TechnicalSpec(BaseModel):
     directory_tree: str
     architecture_diagram: str = ""  # Mermaid flowchart of the components
     data_model_diagram: str = ""  # Mermaid erDiagram, only when there are data entities
+    implementation_sequence: list[Step]
+
+
+class VerificationSpec(BaseModel):
     error_states: list[ErrorState]
     validation_rules: list[str] = Field(default_factory=list)
     config_vars: list[ConfigVar] = Field(default_factory=list)
@@ -458,7 +464,10 @@ class TechnicalSpec(BaseModel):
     observability: list[str] = Field(default_factory=list)
     testing: list[str]
     verification_commands: list[str] = Field(default_factory=list)
-    implementation_sequence: list[Step]
+
+
+class TechnicalSpec(ArchitectureSpec, VerificationSpec):
+    """Validated assembly of the architecture and operational requirements."""
 
 
 class SpecDraft(ProductSpec, TechnicalSpec):

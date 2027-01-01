@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronUp, ChevronDown, Activity, Users, FileText, MessageSquare, X } from 'lucide-react';
 import { PhaseId, Agent, Skill, TranscriptMessage, PRHourlyData, ArtifactFile } from '../../types';
 import type { WorkspaceSprint } from '../../domain/types';
+import { useCouncilPlan } from '../../state/CouncilPlan';
 import { PRSparkline } from './PRSparkline';
 import { SprintsPanel } from './SprintsPanel';
 import { RosterPanel } from './RosterPanel';
@@ -35,6 +36,10 @@ export const RevealDrawer: React.FC<RevealDrawerProps> = ({
   live = false,
   sprints = [],
 }) => {
+  const state = useCouncilPlan()?.state;
+  const plan = live && state?.engine === 'opencode' ? state.plan : undefined;
+  const completed = state?.execution?.completed ?? {};
+  const progress = plan && Object.keys(completed).length + ' of ' + plan.work.tasks.length + ' tasks complete';
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'timeline' | 'roster' | 'artifacts' | 'transcript'>('timeline');
 
@@ -78,12 +83,12 @@ export const RevealDrawer: React.FC<RevealDrawerProps> = ({
         initial={false}
         animate={{ y: isOpen ? 0 : 300 }}
         transition={{ type: 'spring', stiffness: 420, damping: 38 }}
-        className="fixed bottom-0 left-0 right-0 z-40 bg-[#FCFCFB] border-t border-[#E7E6DF] shadow-2xl flex flex-col h-[340px]"
+        className="fixed bottom-0 left-0 right-0 z-40 bg-[#FFFFFF] border-t border-[#E6E6E6] shadow-2xl flex flex-col h-[340px]"
       >
         {/* Permanent 40px Handle Bar (§4) */}
         <div
           onClick={() => setIsOpen(!isOpen)}
-          className="h-10 bg-[#F4F3EE] hover:bg-[#EAE9E2] border-b border-[#E7E6DF] px-6 flex items-center justify-between cursor-pointer select-none transition-colors"
+          className="h-10 shrink-0 bg-[#F5F5F5] hover:bg-[#EAEAEA] border-b border-[#E6E6E6] px-3 sm:px-6 flex items-center justify-between cursor-pointer select-none transition-colors"
         >
           <div className="flex items-center gap-2 text-xs font-medium text-[#5B5B5B]">
             {isOpen ? (
@@ -92,40 +97,40 @@ export const RevealDrawer: React.FC<RevealDrawerProps> = ({
               <ChevronUp className="w-3.5 h-3.5 text-[#161616]" />
             )}
             <span className="text-[#161616] font-semibold">Reveal Drawer:</span>
-            <span>{getContextLabel()}</span>
+            <span className="hidden sm:inline">{plan ? 'OpenCode progress' : getContextLabel()}</span>
           </div>
 
           <div className="flex items-center gap-4 text-xs text-[#8E8E8E] font-mono">
-            <span className="hidden sm:inline">{live ? `${totalPRs} features merged · ${agents.length} agents` : '38 PRs merged · all agents active'}</span>
-            <span className="text-[11px] px-1.5 py-0.5 rounded bg-[#FCFCFB] border border-[#E7E6DF] text-[#161616]">
+            <span className="hidden sm:inline">{progress ?? (live ? `${totalPRs} features merged · ${agents.length} agents` : '38 PRs merged · all agents active')}</span>
+            <span className="text-[11px] px-1.5 py-0.5 rounded bg-[#FFFFFF] border border-[#E6E6E6] text-[#161616]">
               {isOpen ? 'Click to collapse' : 'Pull up reference'}
             </span>
           </div>
         </div>
 
         {/* Drawer Inner Body */}
-        <div className="flex-1 flex flex-col px-8 py-4 overflow-hidden">
+        <div className="flex-1 flex flex-col px-3 sm:px-8 py-4 overflow-hidden">
           {/* Sub-navigation Tabs */}
-          <div className="flex items-center justify-between pb-3 mb-2 border-b border-[#E7E6DF]">
-            <div className="flex items-center gap-2">
+          <div className="flex items-center justify-between gap-2 pb-3 mb-2 border-b border-[#E6E6E6]">
+            <div className="flex items-center gap-2 overflow-x-auto whitespace-nowrap">
               <button
                 onClick={() => setActiveTab('timeline')}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                   activeTab === 'timeline'
-                    ? 'bg-[#161616] text-[#FCFCFB]'
-                    : 'bg-[#F4F3EE] text-[#5B5B5B] hover:text-[#161616]'
+                    ? 'bg-[#161616] text-[#FFFFFF]'
+                    : 'bg-[#F5F5F5] text-[#5B5B5B] hover:text-[#161616]'
                 }`}
               >
                 <Activity className="w-3 h-3" />
-                <span>Timeline & Velocity</span>
+                <span>{plan ? 'Task progress' : 'Timeline & Velocity'}</span>
               </button>
 
               <button
                 onClick={() => setActiveTab('roster')}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                   activeTab === 'roster'
-                    ? 'bg-[#161616] text-[#FCFCFB]'
-                    : 'bg-[#F4F3EE] text-[#5B5B5B] hover:text-[#161616]'
+                    ? 'bg-[#161616] text-[#FFFFFF]'
+                    : 'bg-[#F5F5F5] text-[#5B5B5B] hover:text-[#161616]'
                 }`}
               >
                 <Users className="w-3 h-3" />
@@ -136,8 +141,8 @@ export const RevealDrawer: React.FC<RevealDrawerProps> = ({
                 onClick={() => setActiveTab('artifacts')}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                   activeTab === 'artifacts'
-                    ? 'bg-[#161616] text-[#FCFCFB]'
-                    : 'bg-[#F4F3EE] text-[#5B5B5B] hover:text-[#161616]'
+                    ? 'bg-[#161616] text-[#FFFFFF]'
+                    : 'bg-[#F5F5F5] text-[#5B5B5B] hover:text-[#161616]'
                 }`}
               >
                 <FileText className="w-3 h-3" />
@@ -148,8 +153,8 @@ export const RevealDrawer: React.FC<RevealDrawerProps> = ({
                 onClick={() => setActiveTab('transcript')}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                   activeTab === 'transcript'
-                    ? 'bg-[#161616] text-[#FCFCFB]'
-                    : 'bg-[#F4F3EE] text-[#5B5B5B] hover:text-[#161616]'
+                    ? 'bg-[#161616] text-[#FFFFFF]'
+                    : 'bg-[#F5F5F5] text-[#5B5B5B] hover:text-[#161616]'
                 }`}
               >
                 <MessageSquare className="w-3 h-3" />
@@ -159,7 +164,7 @@ export const RevealDrawer: React.FC<RevealDrawerProps> = ({
 
             <button
               onClick={() => setIsOpen(false)}
-              className="p-1 text-[#8E8E8E] hover:text-[#161616] rounded-md hover:bg-[#F4F3EE]"
+              className="p-1 text-[#8E8E8E] hover:text-[#161616] rounded-md hover:bg-[#F5F5F5]"
             >
               <X className="w-4 h-4" />
             </button>
@@ -168,7 +173,14 @@ export const RevealDrawer: React.FC<RevealDrawerProps> = ({
           {/* Active Panel View */}
           <div className="flex-1 min-h-0">
             {activeTab === 'timeline' && (
-              live ? <SprintsPanel sprints={sprints} totalMerged={totalPRs} /> : <PRSparkline data={prData} totalPRs={totalPRs} />
+              plan ? <div className="h-full space-y-2 overflow-auto text-sm">
+                <p className="font-semibold">{progress}</p>
+                {plan.work.tasks.map(task => <div key={task.id} className="flex flex-wrap justify-between gap-2 border-t border-[#E2E2E2] py-2">
+                  <span>{task.id}</span>
+                  <span>{completed[task.id] ? 'Passed' : state?.execution?.queue[task.domain]?.task === task.id
+                    ? state.execution.workers[task.domain]?.status ?? state.execution.queue[task.domain].status : 'Pending'}</span>
+                </div>)}
+              </div> : live ? <SprintsPanel sprints={sprints} totalMerged={totalPRs} /> : <PRSparkline data={prData} totalPRs={totalPRs} />
             )}
             {activeTab === 'roster' && (
               <RosterPanel agents={agents} skills={skills} live={live} />

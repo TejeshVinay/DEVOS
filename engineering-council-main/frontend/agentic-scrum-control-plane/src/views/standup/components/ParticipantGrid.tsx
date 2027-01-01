@@ -11,7 +11,7 @@ export function ParticipantGrid({ participants }: { participants: StandupPartici
         People <span data-testid="participant-count" className="font-mono text-[#8E8E8E]">{present.length}</span>
       </h2>
       {participants.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-[#E2E0D9] p-4 text-[13px] text-[#8E8E8E]">Nobody has joined this meeting yet.</p>
+        <p className="rounded-lg border border-dashed border-[#E2E2E2] p-4 text-[13px] text-[#8E8E8E]">Nobody has joined this meeting yet.</p>
       ) : (
         <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2" role="list">
           {[...present, ...gone].map((p) => <ParticipantCard key={p.participant_id} person={p} />)}

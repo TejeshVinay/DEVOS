@@ -9,7 +9,7 @@ export function MeetingControls({ mode, disabled, onChange }: { mode: ControlMod
   return (
     <section aria-label="Business SME control" data-testid="meeting-controls" className="flex flex-col gap-1.5">
       <h2 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5B5B5B]">Business SME</h2>
-      <div role="radiogroup" aria-label="Who answers product questions" className="inline-flex rounded-lg border border-[#E2E0D9] bg-[#F4F3EE] p-1">
+      <div role="radiogroup" aria-label="Who answers product questions" className="inline-flex rounded-lg border border-[#E2E2E2] bg-[#F5F5F5] p-1">
         {options.map((o) => (
           <button
             key={o.value}

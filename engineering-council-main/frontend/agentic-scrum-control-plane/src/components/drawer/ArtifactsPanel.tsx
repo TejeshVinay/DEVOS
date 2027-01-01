@@ -29,23 +29,23 @@ export const ArtifactsPanel: React.FC<ArtifactsPanelProps> = ({ artifacts }) => 
 
   return (
     <div className="w-full h-full flex flex-col justify-between py-1">
-      <div className="flex items-center justify-between pb-3 border-b border-[#E7E6DF]">
+      <div className="flex items-center justify-between pb-3 border-b border-[#E6E6E6]">
         <div className="flex items-center gap-3">
           <span className="text-xs font-semibold text-[#161616]">
             Cross-Phase Artifacts ({list.length} generated documents)
           </span>
           <span className="text-xs text-[#8E8E8E]">·</span>
           <span className="text-xs text-[#5B5B5B] font-mono">
-            Cryptographically signed specs
+            {artifacts ? 'Project documents' : 'Cryptographically signed specs'}
           </span>
         </div>
 
         <div className="flex items-center gap-2">
           <button
             onClick={handleCopy}
-            className="flex items-center gap-1 px-2 py-1 rounded bg-[#F4F3EE] hover:bg-[#EAE9E2] text-xs font-medium text-[#161616] transition-colors"
+            className="flex items-center gap-1 px-2 py-1 rounded bg-[#F5F5F5] hover:bg-[#EAEAEA] text-xs font-medium text-[#161616] transition-colors"
           >
-            {copied ? <Check className="w-3 h-3 text-emerald-700" /> : <Code className="w-3 h-3" />}
+            {copied ? <Check className="w-3 h-3 text-[#161616]" /> : <Code className="w-3 h-3" />}
             <span>{copied ? 'Copied' : 'Copy Spec'}</span>
           </button>
         </div>
@@ -60,8 +60,8 @@ export const ArtifactsPanel: React.FC<ArtifactsPanelProps> = ({ artifacts }) => 
               onClick={() => setSelectedArtifact(art)}
               className={`w-full text-left p-2.5 rounded-xl border transition-all flex items-center justify-between text-xs ${
                 selectedArtifact.name === art.name
-                  ? 'border-[#161616] bg-[#FCFCFB] shadow-xs font-medium text-[#161616]'
-                  : 'border-[#E7E6DF] bg-[#F4F3EE] hover:bg-[#EAE9E2] text-[#5B5B5B]'
+                  ? 'border-[#161616] bg-[#FFFFFF] shadow-xs font-medium text-[#161616]'
+                  : 'border-[#E6E6E6] bg-[#F5F5F5] hover:bg-[#EAEAEA] text-[#5B5B5B]'
               }`}
             >
               <div className="flex items-center gap-2 truncate">
@@ -76,14 +76,14 @@ export const ArtifactsPanel: React.FC<ArtifactsPanelProps> = ({ artifacts }) => 
         </div>
 
         {/* Right Preview */}
-        <div className="md:col-span-8 bg-[#F4F3EE] border border-[#E7E6DF] rounded-xl p-3 font-mono text-xs overflow-y-auto max-h-[180px] leading-relaxed text-[#161616]">
+        <div className="md:col-span-8 bg-[#F5F5F5] border border-[#E6E6E6] rounded-xl p-3 font-mono text-xs overflow-y-auto max-h-[180px] leading-relaxed text-[#161616]">
           <pre className="whitespace-pre-wrap font-mono text-[11.5px]">
             {selectedArtifact.content}
           </pre>
         </div>
       </div>
 
-      <div className="pt-2 border-t border-[#E7E6DF] flex items-center justify-between text-[11px] text-[#8E8E8E] font-mono">
+      <div className="pt-2 border-t border-[#E6E6E6] flex items-center justify-between text-[11px] text-[#8E8E8E] font-mono">
         {artifacts ? <span>Read from the workspace</span> : <span>Artifact checksum: sha256:4f8e91a0...c32d</span>}
         {artifacts ? <span>{list.length} document{list.length === 1 ? '' : 's'}</span> : <span>Synced with git commit 7a92c81</span>}
       </div>

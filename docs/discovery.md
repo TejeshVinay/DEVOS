@@ -1,6 +1,6 @@
 # Phase 0 discovery
 
-Inventory recorded on 2026-12-02 for D1-A. The working directory was `C:\Users\tejes\OneDrive\Desktop\vinay\DEVOS`.
+Inventory recorded on 2026-12-02 for D1-A. The working directory was `.`.
 
 | Check | Observed result |
 |---|---|

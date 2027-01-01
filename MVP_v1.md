@@ -1546,7 +1546,7 @@ Meeting and Artifacts are command surfaces only; their backends do not exist. Li
 
 ## Execution Handoff
 
-Plan complete and saved to `C:\Users\tejes\.opencode\plan\2026-12-05-devos-tui-v2.md`.
+Plan complete and saved to `~/.opencode\plan\2026-12-05-devos-tui-v2.md`.
 
 The five reported bugs are fixed in this revision:
 

@@ -248,6 +248,7 @@ class OpenAICompatProvider(Provider):
             body["options"] = {"num_ctx": self.config.extra["num_ctx"]}
         answer: list[str] = []
         usage: dict[str, Any] = {}
+        actual_model = model
         try:
             async with self.http.stream("POST", "/chat/completions", json=body) as resp:
                 if resp.status_code >= 400:
@@ -262,6 +263,7 @@ class OpenAICompatProvider(Provider):
                         chunk = json.loads(line[5:])
                     except ValueError:
                         continue
+                    actual_model = chunk.get("model") or actual_model
                     usage = chunk.get("usage") or usage
                     for choice in chunk.get("choices") or []:
                         delta = choice.get("delta") or {}
@@ -274,7 +276,13 @@ class OpenAICompatProvider(Provider):
                                 on_chunk(delta["content"])
         except httpx.HTTPError as exc:
             raise self._raise(exc, model) from None
-        return Completion("".join(answer), usage.get("prompt_tokens"), usage.get("completion_tokens"))
+        return Completion(
+            "".join(answer), usage.get("prompt_tokens"), usage.get("completion_tokens"),
+            cost=usage.get("cost"),
+            cached_input_tokens=(usage.get("prompt_tokens_details") or {}).get("cached_tokens"),
+            reasoning_tokens=(usage.get("completion_tokens_details") or {}).get("reasoning_tokens"),
+            actual_model=actual_model,
+        )
 
     # --- quick synchronous JSON and embeddings (memory)
     def generate_json(self, prompt: str, model: str) -> str:

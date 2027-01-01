@@ -49,9 +49,9 @@ export const MeetTab: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-[#FCFCFB] overflow-hidden select-none">
+    <div className="flex-1 flex flex-col h-full bg-[#FFFFFF] overflow-hidden select-none">
       {/* Top Meet Selector Row */}
-      <div className="h-[52px] px-6 bg-[#FFFFFF] border-b border-[#E2E0D9] flex items-center justify-between shrink-0">
+      <div className="h-[52px] px-6 bg-[#FFFFFF] border-b border-[#E2E2E2] flex items-center justify-between shrink-0">
         {/* Meet Pills */}
         <div className="flex items-center gap-2 overflow-x-auto max-w-[55%]">
           {meets.map(meet => {
@@ -67,7 +67,7 @@ export const MeetTab: React.FC = () => {
                     ? isLive
                       ? 'bg-[#FDECEC] text-[#E60000] border border-[#E60000] shadow-[0_0_16px_rgba(230,0,0,0.2)]'
                       : 'bg-[#161616] text-[#FFFFFF]'
-                    : 'bg-[#F4F3EE] hover:bg-[#EDECE7] text-[#5B5B5B] hover:text-[#161616] border border-[#E2E0D9]'
+                    : 'bg-[#F5F5F5] hover:bg-[#EDEDED] text-[#5B5B5B] hover:text-[#161616] border border-[#E2E2E2]'
                 }`}
               >
                 {isLive && (
@@ -94,12 +94,12 @@ export const MeetTab: React.FC = () => {
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               placeholder={live ? 'Search this meeting...' : 'Search transcript, code, DDL...'}
-              className="pl-8 pr-3 py-1 bg-[#F4F3EE] border border-[#E2E0D9] rounded-[6px] text-[11.5px] text-[#161616] placeholder-[#5B5B5B] outline-none focus:border-[#161616] w-56"
+              className="pl-8 pr-3 py-1 bg-[#F5F5F5] border border-[#E2E2E2] rounded-[6px] text-[11.5px] text-[#161616] placeholder-[#5B5B5B] outline-none focus:border-[#161616] w-56"
             />
           </div>
 
           {/* Type Filter */}
-          <div className="flex items-center bg-[#F4F3EE] p-0.5 rounded-[6px] border border-[#E2E0D9] text-[11px] font-medium text-[#5B5B5B]">
+          <div className="flex items-center bg-[#F5F5F5] p-0.5 rounded-[6px] border border-[#E2E2E2] text-[11px] font-medium text-[#5B5B5B]">
             <button
               onClick={() => setFilterType('all')}
               className={`px-2 py-0.5 rounded-[4px] cursor-pointer transition-colors ${
@@ -111,7 +111,7 @@ export const MeetTab: React.FC = () => {
             <button
               onClick={() => setFilterType('debates')}
               className={`px-2 py-0.5 rounded-[4px] cursor-pointer transition-colors ${
-                filterType === 'debates' ? 'bg-[#FFFFFF] text-[#B27000] shadow-xs font-semibold' : ''
+                filterType === 'debates' ? 'bg-[#FFFFFF] text-[#B60000] shadow-xs font-semibold' : ''
               }`}
             >
               Debates
@@ -119,7 +119,7 @@ export const MeetTab: React.FC = () => {
             <button
               onClick={() => setFilterType('sme')}
               className={`px-2 py-0.5 rounded-[4px] cursor-pointer transition-colors ${
-                filterType === 'sme' ? 'bg-[#FFFFFF] text-[#0057B8] shadow-xs font-semibold' : ''
+                filterType === 'sme' ? 'bg-[#FFFFFF] text-[#161616] shadow-xs font-semibold' : ''
               }`}
             >
               SME
@@ -127,7 +127,7 @@ export const MeetTab: React.FC = () => {
             <button
               onClick={() => setFilterType('consensus')}
               className={`px-2 py-0.5 rounded-[4px] cursor-pointer transition-colors ${
-                filterType === 'consensus' ? 'bg-[#FFFFFF] text-[#0F8A4B] shadow-xs font-semibold' : ''
+                filterType === 'consensus' ? 'bg-[#FFFFFF] text-[#161616] shadow-xs font-semibold' : ''
               }`}
             >
               Consensus
@@ -139,12 +139,12 @@ export const MeetTab: React.FC = () => {
       {/* Main Transcript Scrollable View */}
       <div className="flex-1 p-6 overflow-y-auto flex flex-col gap-4 max-w-4xl mx-auto w-full">
         {/* Meet Banner */}
-        <div className="p-4 bg-[#FFFFFF] rounded-[12px] border border-[#E2E0D9] shadow-xs">
+        <div className="p-4 bg-[#FFFFFF] rounded-[12px] border border-[#E2E2E2] shadow-xs">
           <div className="flex items-center justify-between mb-1">
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#5B5B5B]">
               Agenda & Scope
             </span>
-            {!live && <span className="text-[11px] mono text-[#0F8A4B] font-semibold">
+            {!live && <span className="text-[11px] mono text-[#161616] font-semibold">
               Consensus: {selectedMeet.consensusRate}%
             </span>}
           </div>
@@ -172,14 +172,14 @@ export const MeetTab: React.FC = () => {
                 key={msg.id}
                 className={`p-4 rounded-[12px] border text-[13px] leading-relaxed relative transition-shadow ${
                   isChallenge
-                    ? 'bg-[#FBF1DC]/40 border-l-[4px] border-l-[#B27000] border-[#E2E0D9] shadow-xs'
+                    ? 'bg-[#FFF0F0]/40 border-l-[4px] border-l-[#B60000] border-[#E2E2E2] shadow-xs'
                     : isSme
-                    ? 'bg-[#E8F0FA]/50 border-l-[4px] border-l-[#0057B8] border-[#E2E0D9] shadow-xs'
+                    ? 'bg-[#E8F0FA]/50 border-l-[4px] border-l-[#161616] border-[#E2E2E2] shadow-xs'
                     : isConsensus
-                    ? 'bg-[#E7F5EC]/50 border-l-[4px] border-l-[#0F8A4B] border-[#E2E0D9] shadow-xs'
+                    ? 'bg-[#E7F5EC]/50 border-l-[4px] border-l-[#161616] border-[#E2E2E2] shadow-xs'
                     : isArtifact
-                    ? 'bg-[#F4F3EE] border-l-[4px] border-l-[#161616] border-[#E2E0D9]'
-                    : 'bg-[#FFFFFF] border-l-[4px] border-l-[#5B5B5B] border-[#E2E0D9] shadow-xs'
+                    ? 'bg-[#F5F5F5] border-l-[4px] border-l-[#161616] border-[#E2E2E2]'
+                    : 'bg-[#FFFFFF] border-l-[4px] border-l-[#5B5B5B] border-[#E2E2E2] shadow-xs'
                 }`}
               >
                 {/* Message Header */}
@@ -194,17 +194,17 @@ export const MeetTab: React.FC = () => {
 
                     {/* Tag badge */}
                     {isChallenge && (
-                      <span className="text-[10px] font-bold text-[#B27000] bg-[#FBF1DC] px-1.5 py-0.2 rounded-[3px] border border-[#B27000]/30 uppercase tracking-wide">
+                      <span className="text-[10px] font-bold text-[#B60000] bg-[#FFF0F0] px-1.5 py-0.2 rounded-[3px] border border-[#B60000]/30 uppercase tracking-wide">
                         CHALLENGE / DEBATE
                       </span>
                     )}
                     {isSme && (
-                      <span className="text-[10px] font-bold text-[#0057B8] bg-[#E8F0FA] px-1.5 py-0.2 rounded-[3px] border border-[#0057B8]/30 uppercase tracking-wide">
+                      <span className="text-[10px] font-bold text-[#161616] bg-[#E8F0FA] px-1.5 py-0.2 rounded-[3px] border border-[#161616]/30 uppercase tracking-wide">
                         SME DIRECTIVE
                       </span>
                     )}
                     {isConsensus && (
-                      <span className="text-[10px] font-bold text-[#0F8A4B] bg-[#E7F5EC] px-1.5 py-0.2 rounded-[3px] border border-[#0F8A4B]/30 uppercase tracking-wide">
+                      <span className="text-[10px] font-bold text-[#161616] bg-[#E7F5EC] px-1.5 py-0.2 rounded-[3px] border border-[#161616]/30 uppercase tracking-wide">
                         CONSENSUS GATE
                       </span>
                     )}
@@ -223,20 +223,20 @@ export const MeetTab: React.FC = () => {
                 {/* Code Snippet Box (if any) */}
                 {msg.codeSnippet && (
                   <div className="mt-3 rounded-[8px] bg-[#161616] border border-[#2B2B2B] overflow-hidden">
-                    <div className="px-3 py-1.5 bg-[#222222] border-b border-[#2B2B2B] flex items-center justify-between text-[11px] mono text-[#C9C6BC]">
+                    <div className="px-3 py-1.5 bg-[#222222] border-b border-[#2B2B2B] flex items-center justify-between text-[11px] mono text-[#C8C8C8]">
                       <div className="flex items-center gap-1.5">
-                        <Terminal className="w-3.5 h-3.5 text-[#0F8A4B]" />
+                        <Terminal className="w-3.5 h-3.5 text-[#161616]" />
                         <span>DDL / Code Verification</span>
                       </div>
                       <button
                         onClick={() => handleCopyCode(msg.id, msg.codeSnippet!)}
                         className="hover:text-[#FFFFFF] cursor-pointer flex items-center gap-1"
                       >
-                        {copiedId === msg.id ? <Check className="w-3 h-3 text-[#0F8A4B]" /> : <Copy className="w-3 h-3" />}
+                        {copiedId === msg.id ? <Check className="w-3 h-3 text-[#161616]" /> : <Copy className="w-3 h-3" />}
                         <span>{copiedId === msg.id ? 'Copied' : 'Copy'}</span>
                       </button>
                     </div>
-                    <pre className="p-3 text-[11.5px] mono text-[#F4F3EE] overflow-x-auto leading-normal">
+                    <pre className="p-3 text-[11.5px] mono text-[#F5F5F5] overflow-x-auto leading-normal">
                       <code>{msg.codeSnippet}</code>
                     </pre>
                   </div>
@@ -248,20 +248,20 @@ export const MeetTab: React.FC = () => {
         </div>
 
         {/* Quick Interaction Strip at bottom of Meet */}
-        <div className="mt-4 p-3 bg-[#FFFFFF] rounded-[10px] border border-[#E2E0D9] flex items-center justify-between shadow-xs">
+        <div className="mt-4 p-3 bg-[#FFFFFF] rounded-[10px] border border-[#E2E2E2] flex items-center justify-between shadow-xs">
           <div className="text-[12px] text-[#5B5B5B]">
             {live ? 'Want to steer the team or add a constraint?' : 'Need to steer the ongoing debate or inject an invariant?'}
           </div>
           <div className="flex items-center gap-2">
             <button
               onClick={triggerDebate}
-              className="px-3 py-1.5 text-[11.5px] font-semibold bg-[#F4F3EE] hover:bg-[#EDECE7] text-[#161616] rounded-[6px] border border-[#E2E0D9] cursor-pointer transition-colors"
+              className="px-3 py-1.5 text-[11.5px] font-semibold bg-[#F5F5F5] hover:bg-[#EDEDED] text-[#161616] rounded-[6px] border border-[#E2E2E2] cursor-pointer transition-colors"
             >
               {live ? 'Challenge the team' : 'Trigger Network Challenge'}
             </button>
             <button
               onClick={() => setIsSmeModalOpen(true)}
-              className="px-3 py-1.5 text-[11.5px] font-semibold bg-[#0057B8] hover:bg-[#004694] text-[#FFFFFF] rounded-[6px] cursor-pointer transition-colors"
+              className="px-3 py-1.5 text-[11.5px] font-semibold bg-[#161616] hover:bg-[#004694] text-[#FFFFFF] rounded-[6px] cursor-pointer transition-colors"
             >
               Enforce SME Directive
             </button>

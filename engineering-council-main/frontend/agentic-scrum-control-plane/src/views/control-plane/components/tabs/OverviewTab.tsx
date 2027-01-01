@@ -26,6 +26,8 @@ export const OverviewTab: React.FC = () => {
   const developers = agents.filter(agent => agent.id !== 'agent-sm' && agent.id !== 'sme-01');
   const council = useCouncilPlan();
   const state = council?.state;
+  const workers = !!state?.plan && state.engine !== 'agent';
+  const finished = Object.keys(state?.execution?.completed ?? {}).length;
   const accepted = state?.run ? documentNames.filter(name => state.versions[name] && state.versions[name] === state.approved[name]).length : documentsAccepted.accepted;
   const total = state?.run ? documentNames.length : documentsAccepted.total;
   const documentTracker = live ? Array.from({ length: total }, (_, index) => index < accepted) : [];
@@ -40,21 +42,21 @@ export const OverviewTab: React.FC = () => {
   }, [messages.length]);
 
   return (
-    <div className="flex-1 flex flex-col p-6 max-sm:p-3 overflow-y-auto gap-5 select-none bg-[#FCFCFB]">
+    <div className="flex-1 flex flex-col p-6 max-sm:p-3 overflow-y-auto gap-5 select-none bg-[#FFFFFF]">
       {/* ROW 1: Hero KPI Strip (4 Tiles, 96px tall, Mega numerals, distinct visualizations) */}
-      {council && <a href="#execution" className="self-end text-xs font-semibold text-[#0057B8] hover:underline">Execution and models</a>}
+      {council && <a href="#execution" className="self-end text-xs font-semibold text-[#161616] hover:underline">{state?.engine === 'agent' ? 'Agent Runtime' : 'Execution and models'}</a>}
       <div className="grid grid-cols-4 gap-4 max-xl:grid-cols-2 max-sm:grid-cols-1">
         {/* Tile 1: Agents Active */}
-        <div className="h-[96px] p-4 bg-[#FCFCFB]/90 backdrop-blur-md rounded-[16px] border border-[#E2E0D9] shadow-[0_1px_2px_rgba(22,22,22,0.04)] flex flex-col justify-between">
+        <div className="h-[96px] p-4 bg-[#FFFFFF]/90 backdrop-blur-md rounded-[16px] border border-[#E2E2E2] shadow-[0_1px_2px_rgba(22,22,22,0.04)] flex flex-col justify-between">
           <div className="flex items-center justify-between text-[10.5px] font-bold tracking-wider uppercase text-[#5B5B5B]">
-            <span>AGENTS ACTIVE</span>
-            <span className="w-2 h-2 rounded-full bg-[#0F8A4B]" />
+            <span>{workers ? 'WORKERS ACTIVE' : 'AGENTS ACTIVE'}</span>
+            <span className="w-2 h-2 rounded-full bg-[#161616]" />
           </div>
           <div className="text-[38px] leading-[40px] font-bold text-[#161616] tracking-tight">
             <Odometer value={live ? `${developers.filter(agent => agent.status !== 'idle').length}/${developers.length}` : `${activeAgentsCount}/6`} />
           </div>
           {/* Sparkline visualization (decoration for the demo; a real team has no series to draw) */}
-          {live ? <div className="text-[10px] text-[#5B5B5B]">developers working now</div> : <div className="flex items-end gap-[3px] h-3 w-full">
+          {live ? <div className="text-[10px] text-[#5B5B5B]">{workers ? 'OpenCode sessions' : 'developers working now'}</div> : <div className="flex items-end gap-[3px] h-3 w-full">
             {[20, 35, 60, 80, 70, 45, 90, 85, 95, 70].map((h, i) => (
               <div
                 key={i}
@@ -66,10 +68,10 @@ export const OverviewTab: React.FC = () => {
         </div>
 
         {/* Tile 2: Messages Today */}
-        <div className="h-[96px] p-4 bg-[#FCFCFB]/90 backdrop-blur-md rounded-[16px] border border-[#E2E0D9] shadow-[0_1px_2px_rgba(22,22,22,0.04)] flex flex-col justify-between">
+        <div className="h-[96px] p-4 bg-[#FFFFFF]/90 backdrop-blur-md rounded-[16px] border border-[#E2E2E2] shadow-[0_1px_2px_rgba(22,22,22,0.04)] flex flex-col justify-between">
           <div className="flex items-center justify-between text-[10.5px] font-bold tracking-wider uppercase text-[#5B5B5B]">
             <span>{live ? 'MESSAGES' : 'MESSAGES TODAY'}</span>
-            {!live && <span className="text-[10px] mono text-[#0F8A4B] font-semibold">+12%</span>}
+            {!live && <span className="text-[10px] mono text-[#161616] font-semibold">+12%</span>}
           </div>
           <div className="text-[38px] leading-[40px] font-bold text-[#161616] tracking-tight">
             <Odometer value={totalMessagesToday} />
@@ -87,10 +89,10 @@ export const OverviewTab: React.FC = () => {
         </div>
 
         {/* Tile 3: PRD Acceptance */}
-        <div className="h-[96px] p-4 bg-[#FCFCFB]/90 backdrop-blur-md rounded-[16px] border border-[#E2E0D9] shadow-[0_1px_2px_rgba(22,22,22,0.04)] flex flex-col justify-between">
+        <div className="h-[96px] p-4 bg-[#FFFFFF]/90 backdrop-blur-md rounded-[16px] border border-[#E2E2E2] shadow-[0_1px_2px_rgba(22,22,22,0.04)] flex flex-col justify-between">
           <div className="flex items-center justify-between text-[10.5px] font-bold tracking-wider uppercase text-[#5B5B5B]">
             <span>{live ? 'DOCUMENTS ACCEPTED' : 'PRD ACCEPTANCE'}</span>
-            <span className="text-[10px] font-semibold text-[#0F8A4B]">{live ? 'By you' : 'Consensus'}</span>
+            <span className="text-[10px] font-semibold text-[#161616]">{live ? 'By you' : 'Consensus'}</span>
           </div>
           <div className="text-[38px] leading-[40px] font-bold text-[#161616] tracking-tight">
             <Odometer value={live ? `${accepted}/${total}` : prdAcceptanceRatio} />
@@ -100,7 +102,7 @@ export const OverviewTab: React.FC = () => {
             {(live ? documentTracker : [true, true, true, true, true, true]).map((accepted, i) => (
               <span
                 key={i}
-                className={`w-2.5 h-2.5 rounded-full ${accepted ? 'bg-[#0F8A4B]' : 'bg-[#E2E0D9]'}`}
+                className={`w-2.5 h-2.5 rounded-full ${accepted ? 'bg-[#161616]' : 'bg-[#E2E2E2]'}`}
                 title={live ? (accepted ? 'Accepted' : 'Waiting for you') : 'Agent Verified & Approved'}
               />
             ))}
@@ -108,17 +110,17 @@ export const OverviewTab: React.FC = () => {
         </div>
 
         {/* Tile 4: Time in Phase */}
-        <div title={live ? "Merged by the team. With a repository, every branch and pull request is pushed to GitHub as it happens (never main)." : undefined} className="h-[96px] p-4 bg-[#FCFCFB]/90 backdrop-blur-md rounded-[16px] border border-[#E2E0D9] shadow-[0_1px_2px_rgba(22,22,22,0.04)] flex flex-col justify-between">
+        <div title={live ? "Merged by the team. With a repository, every branch and pull request is pushed to GitHub as it happens (never main)." : undefined} className="h-[96px] p-4 bg-[#FFFFFF]/90 backdrop-blur-md rounded-[16px] border border-[#E2E2E2] shadow-[0_1px_2px_rgba(22,22,22,0.04)] flex flex-col justify-between">
           <div className="flex items-center justify-between text-[10.5px] font-bold tracking-wider uppercase text-[#5B5B5B]">
-            <span>{live ? 'FEATURES MERGED' : 'TIME IN PHASE'}</span>
+            <span>{workers ? 'TASKS PASSED' : live ? 'FEATURES MERGED' : 'TIME IN PHASE'}</span>
             <span className="text-[10px] mono text-[#161616] font-semibold">{live ? sprintLabel : 'Sprint 03'}</span>
           </div>
           <div className="text-[38px] leading-[40px] font-bold text-[#161616] tracking-tight">
-            {live ? totalPRs : '2h 14m'}
+            {workers ? finished + '/' + state?.plan?.work.tasks.length : live ? totalPRs : '2h 14m'}
           </div>
           {/* Progress bar: the running sprint's real progress (the demo shows 68%) */}
-          <div className="w-full h-2 bg-[#EDECE7] rounded-full overflow-hidden" title={live ? `${phaseId} · sprint ${selectedSprint.progress}%` : undefined}>
-            <div className="h-full bg-[#161616] rounded-full" style={{ width: live ? `${Math.max(0, Math.min(100, selectedSprint.progress))}%` : '68%' }} />
+          <div className="w-full h-2 bg-[#EDEDED] rounded-full overflow-hidden" title={live ? `${phaseId} · sprint ${selectedSprint.progress}%` : undefined}>
+            <div className="h-full bg-[#161616] rounded-full" style={{ width: workers ? (finished / state!.plan!.work.tasks.length * 100) + '%' : live ? `${Math.max(0, Math.min(100, selectedSprint.progress))}%` : '68%' }} />
           </div>
         </div>
       </div>
@@ -126,22 +128,22 @@ export const OverviewTab: React.FC = () => {
       {/* ROW 2: Split Mini Canvas (60%) + Transcript Ticker (40%) (~520px) */}
       <div className="flex gap-4 h-[500px] shrink-0 max-md:flex-col max-md:h-[820px]">
         {/* Left 60%: Mini Canvas with Morph-To-Canvas */}
-        <div className="w-[60%] max-md:w-full max-md:h-1/2 bg-[#FFFFFF] rounded-[16px] border border-[#E2E0D9] flex flex-col overflow-hidden relative shadow-[0_1px_3px_rgba(22,22,22,0.04)]">
+        <div className="w-[60%] max-md:w-full max-md:h-1/2 bg-[#FFFFFF] rounded-[16px] border border-[#E2E2E2] flex flex-col overflow-hidden relative shadow-[0_1px_3px_rgba(22,22,22,0.04)]">
           {/* Mini Canvas Header */}
-          <div className="h-10 px-4 border-b border-[#E2E0D9] flex items-center justify-between bg-[#FCFCFB]">
+          <div className="h-10 px-4 border-b border-[#E2E2E2] flex items-center justify-between bg-[#FFFFFF]">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-[#E60000] live-pulse" />
               <span className="text-[11.5px] font-bold tracking-wider uppercase text-[#161616]">
-                LIVE DELEGATION GRAPH
+                {workers ? 'TASK DEPENDENCIES' : 'LIVE DELEGATION GRAPH'}
               </span>
-              <span className="text-[10px] mono text-[#5B5B5B] bg-[#F4F3EE] px-1.5 py-0.2 rounded-[2px] border border-[#E2E0D9]">
+              <span className="text-[10px] mono text-[#5B5B5B] bg-[#F5F5F5] px-1.5 py-0.2 rounded-[2px] border border-[#E2E2E2]">
                 Interactive
               </span>
             </div>
 
             <button
               onClick={() => setActiveTab('canvas')}
-              className="flex items-center gap-1.5 text-[11px] font-semibold text-[#161616] hover:text-[#E60000] transition-colors cursor-pointer bg-[#F4F3EE] hover:bg-[#EDECE7] px-2.5 py-1 rounded-[6px] border border-[#E2E0D9]"
+              className="flex items-center gap-1.5 text-[11px] font-semibold text-[#161616] hover:text-[#E60000] transition-colors cursor-pointer bg-[#F5F5F5] hover:bg-[#EDEDED] px-2.5 py-1 rounded-[6px] border border-[#E2E2E2]"
             >
               <span>Expand</span>
               <Maximize2 className="w-3 h-3" />
@@ -149,15 +151,15 @@ export const OverviewTab: React.FC = () => {
           </div>
 
           {/* Mini Canvas Body */}
-          <div className="flex-1 relative bg-[#FCFCFB] overflow-hidden">
+          <div className="flex-1 relative bg-[#FFFFFF] overflow-hidden">
             <MiniCanvas onExpand={() => setActiveTab('canvas')} />
           </div>
         </div>
 
         {/* Right 40%: Live Transcript Ticker with Morph-To-Meet */}
-        <div className="w-[40%] max-md:w-full max-md:h-1/2 bg-[#FFFFFF] rounded-[16px] border border-[#E2E0D9] flex flex-col overflow-hidden shadow-[0_1px_3px_rgba(22,22,22,0.04)]">
+        <div className="w-[40%] max-md:w-full max-md:h-1/2 bg-[#FFFFFF] rounded-[16px] border border-[#E2E2E2] flex flex-col overflow-hidden shadow-[0_1px_3px_rgba(22,22,22,0.04)]">
           {/* Ticker Header */}
-          <div className="h-10 px-4 border-b border-[#E2E0D9] flex items-center justify-between bg-[#FCFCFB]">
+          <div className="h-10 px-4 border-b border-[#E2E2E2] flex items-center justify-between bg-[#FFFFFF]">
             <div className="flex items-center gap-2">
               <MessageSquare className="w-3.5 h-3.5 text-[#5B5B5B]" />
               <span className="text-[11.5px] font-bold tracking-wider uppercase text-[#161616]">
@@ -167,7 +169,7 @@ export const OverviewTab: React.FC = () => {
 
             <button
               onClick={() => setActiveTab('meet')}
-              className="flex items-center gap-1 text-[11px] font-semibold text-[#0057B8] hover:underline cursor-pointer"
+              className="flex items-center gap-1 text-[11px] font-semibold text-[#161616] hover:underline cursor-pointer"
             >
               <span>Open full transcript</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
@@ -177,7 +179,7 @@ export const OverviewTab: React.FC = () => {
           {/* Scrolling Ticker Messages */}
           <div
             ref={tickerRef}
-            className="flex-1 p-3.5 overflow-y-auto flex flex-col gap-2.5 bg-[#FCFCFB]/50"
+            className="flex-1 p-3.5 overflow-y-auto flex flex-col gap-2.5 bg-[#FFFFFF]/50"
           >
             {messages.slice(-8).map(msg => {
               const isChallenge = msg.type === 'debate_challenge';
@@ -189,12 +191,12 @@ export const OverviewTab: React.FC = () => {
                   key={msg.id}
                   className={`p-2.5 rounded-[8px] border text-[12px] leading-relaxed transition-all ${
                     isChallenge
-                      ? 'bg-[#FBF1DC]/40 border-l-[3px] border-l-[#B27000] border-[#E2E0D9]'
+                      ? 'bg-[#FFF0F0]/40 border-l-[3px] border-l-[#B60000] border-[#E2E2E2]'
                       : isSme
-                      ? 'bg-[#E8F0FA]/50 border-l-[3px] border-l-[#0057B8] border-[#E2E0D9]'
+                      ? 'bg-[#E8F0FA]/50 border-l-[3px] border-l-[#161616] border-[#E2E2E2]'
                       : isConsensus
-                      ? 'bg-[#E7F5EC]/40 border-l-[3px] border-l-[#0F8A4B] border-[#E2E0D9]'
-                      : 'bg-[#FFFFFF] border-l-[3px] border-l-[#161616] border-[#E2E0D9]'
+                      ? 'bg-[#E7F5EC]/40 border-l-[3px] border-l-[#161616] border-[#E2E2E2]'
+                      : 'bg-[#FFFFFF] border-l-[3px] border-l-[#161616] border-[#E2E2E2]'
                   }`}
                 >
                   <div className="flex items-center justify-between text-[10.5px] mb-1">
@@ -216,12 +218,12 @@ export const OverviewTab: React.FC = () => {
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between">
           <span className="text-[11px] font-bold tracking-wider uppercase text-[#5B5B5B]">
-            AGENT WORKBENCH ({agents.length} NODES)
+            {workers ? 'WORKER SESSIONS' : 'AGENT WORKBENCH'} ({agents.length} NODES)
           </span>
           <span className="text-[10.5px] text-[#5B5B5B]">Hover for context depth · Click to inspect</span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
           {agents.map(agent => (
             <motion.div
               key={agent.id}
@@ -230,14 +232,14 @@ export const OverviewTab: React.FC = () => {
               className={`p-3 rounded-[12px] border transition-all cursor-pointer select-none ${
                 agent.isLive
                   ? 'bg-[#FFFFFF] border-[#E60000] shadow-[0_0_16px_rgba(230,0,0,0.18)]'
-                  : 'bg-[#FFFFFF] hover:bg-[#FCFCFB] hover:backdrop-blur-md border-[#E2E0D9] hover:border-[#161616]/40 hover:shadow-[0_8px_24px_rgba(22,22,22,0.08)]'
+                  : 'bg-[#FFFFFF] hover:bg-[#FFFFFF] hover:backdrop-blur-md border-[#E2E2E2] hover:border-[#161616]/40 hover:shadow-[0_8px_24px_rgba(22,22,22,0.08)]'
               }`}
             >
               <div className="flex items-center justify-between mb-1.5">
                 <span className="font-bold text-[12.5px] text-[#161616] truncate">
                   {agent.name}
                 </span>
-                <span className="text-[9px] mono font-semibold text-[#5B5B5B] bg-[#F4F3EE] px-1 rounded-xs">
+                <span className="text-[9px] mono font-semibold text-[#5B5B5B] bg-[#F5F5F5] px-1 rounded-xs">
                   {agent.avatarNumber}
                 </span>
               </div>
@@ -247,8 +249,8 @@ export const OverviewTab: React.FC = () => {
               </div>
 
               {live ? (
-                <div className="text-[10px] text-[#161616] bg-[#F4F3EE] p-1.5 rounded-[4px] mb-2 line-clamp-2 min-h-[30px]">{agent.activeTask}</div>
-              ) : <div className="flex items-end gap-[2px] h-4 bg-[#F4F3EE] p-1 rounded-[4px] mb-2">
+                <div className="text-[10px] text-[#161616] bg-[#F5F5F5] p-1.5 rounded-[4px] mb-2 line-clamp-2 min-h-[30px]">{agent.activeTask}</div>
+              ) : <div className="flex items-end gap-[2px] h-4 bg-[#F5F5F5] p-1 rounded-[4px] mb-2">
                 {agent.sparkline.slice(-6).map((val, idx) => (
                   <div
                     key={idx}

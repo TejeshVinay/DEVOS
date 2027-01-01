@@ -13,7 +13,10 @@ interface ScrumContextType {
   agents: Agent[];
   activeAgent: Agent;
   selectedAgent: Agent | null;
-  setSelectedAgent: (agent: Agent | null) => void;
+  setSelectedAgent: (agent: Agent | null, taskId?: string) => void;
+  selectedTaskId?: string;
+  mobilePanel: 'roster' | 'inspector' | null;
+  setMobilePanel: (panel: 'roster' | 'inspector' | null) => void;
   meets: Meet[];
   selectedMeet: Meet;
   setSelectedMeetId: (id: string) => void;
@@ -84,7 +87,7 @@ function inferRole(roleTitle: string, id: string): Agent['role'] {
 
 function toRichAgent(item: WorkspaceAgent, live = false): Agent {
   const role = inferRole(item.role, item.id);
-  const isLive = item.status === 'speaking';
+  const isLive = item.status === 'speaking' || (item.id.startsWith('worker:') && item.status === 'active');
   const status: Agent['status'] = item.status === 'blocked'
     ? 'evaluating'
     : item.status === 'complete' || item.status === 'idle'
@@ -288,7 +291,13 @@ export const ScrumProvider: React.FC<{ children: React.ReactNode; sharedWorkspac
   // The chosen agent is remembered by id and looked up on every render, so what it shows (its live terminal) keeps changing as the team works.
   const [selectedAgentId, setSelectedAgentId] = useState<string | null>(null);
   const selectedAgent = agents.find(a => a.id === selectedAgentId) ?? null;
-  const setSelectedAgent = useCallback((agent: Agent | null) => setSelectedAgentId(agent ? agent.id : null), []);
+  const [selectedTaskId, setSelectedTaskId] = useState<string>();
+  const [mobilePanel, setMobilePanel] = useState<'roster' | 'inspector' | null>(null);
+  const setSelectedAgent = useCallback((agent: Agent | null, taskId?: string) => {
+    setSelectedAgentId(agent?.id ?? null);
+    setSelectedTaskId(taskId);
+    if (agent && window.matchMedia?.('(max-width: 1100px)').matches) setMobilePanel('inspector');
+  }, []);
   const [meets, setMeets] = useState<Meet[]>(() => (sharedWorkspace ? sharedWorkspace.meets.map(item => toRichMeet(item, live)) : []));
   const [selectedMeetId, setSelectedMeetId] = useState<string>(live ? '' : 'meet-04');
   const [messages, setMessages] = useState<Message[]>(() => (sharedWorkspace ? sharedWorkspace.messages.map(item => toRichMessage(item, roleOfIn(sharedWorkspace))) : []));
@@ -327,7 +336,7 @@ export const ScrumProvider: React.FC<{ children: React.ReactNode; sharedWorkspac
       return sharedWorkspace.agents.map(item => {
         const existing = previous.get(item.id);
         const rich = toRichAgent(item, live);
-        return existing ? { ...existing, activeBranch: rich.activeBranch, terminal: rich.terminal, activeTask: rich.activeTask, confidenceScore: rich.confidenceScore, isLive: rich.isLive, status: rich.status, name: rich.name, roleTitle: rich.roleTitle } : rich;
+        return existing && !item.id.startsWith('worker:') ? { ...existing, activeBranch: rich.activeBranch, terminal: rich.terminal, activeTask: rich.activeTask, confidenceScore: rich.confidenceScore, isLive: rich.isLive, status: rich.status, name: rich.name, roleTitle: rich.roleTitle } : rich;
       });
     });
     setMessages(prev => {
@@ -457,6 +466,9 @@ export const ScrumProvider: React.FC<{ children: React.ReactNode; sharedWorkspac
         activeAgent,
         selectedAgent,
         setSelectedAgent,
+        selectedTaskId,
+        mobilePanel,
+        setMobilePanel,
         meets,
         selectedMeet,
         setSelectedMeetId,

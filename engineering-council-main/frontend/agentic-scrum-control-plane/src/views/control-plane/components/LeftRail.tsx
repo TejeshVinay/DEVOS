@@ -5,19 +5,21 @@ import { Sparkles, Layers, Cpu } from 'lucide-react';
 import { Agent } from '../types';
 
 export const LeftRail: React.FC = () => {
-  const { agents, selectedAgent, setSelectedAgent, skills, live } = useScrum();
+  const { agents, selectedAgent, setSelectedAgent, skills, live, mobilePanel, setMobilePanel } = useScrum();
 
+  const workers = agents.some(agent => agent.id.startsWith('worker:'));
   return (
-    <aside className="w-[232px] bg-[#F4F3EE] border-r border-[#E2E0D9] flex flex-col shrink-0 select-none overflow-y-auto overflow-x-hidden">
+    <aside data-mobile-open={mobilePanel === 'roster'} className="w-[232px] bg-[#F5F5F5] border-r border-[#E2E2E2] flex flex-col shrink-0 select-none overflow-y-auto overflow-x-hidden">
       {/* Agents Header */}
-      <div className="px-4 py-3 border-b border-[#E2E0D9] flex items-center justify-between">
+      <div className="px-4 py-3 border-b border-[#E2E2E2] flex items-center justify-between">
         <span className="text-[11.5px] font-bold tracking-wider uppercase text-[#5B5B5B]">
-          AGENTS
+          {workers ? 'WORKERS' : 'AGENTS'}
         </span>
-        <div className="flex items-center gap-1.5 text-[11px] mono font-semibold text-[#5B5B5B]">
+        <button className="min-[1101px]:hidden text-xs" onClick={() => setMobilePanel(null)}>Close</button>
+        <div className="max-[1100px]:hidden flex items-center gap-1.5 text-[11px] mono font-semibold text-[#5B5B5B]">
           <span>{agents.length}</span>
-          <span className="text-[#C9C6BC]">·</span>
-          <span className="text-[#0F8A4B]">{live ? 'On the team' : 'Active'}</span>
+          <span className="text-[#C8C8C8]">·</span>
+          <span className="text-[#161616]">{live ? 'On the team' : 'Active'}</span>
         </div>
       </div>
 
@@ -35,6 +37,8 @@ export const LeftRail: React.FC = () => {
                   layout
                   layoutId={`agent-item-${agent.id}`}
                   key={agent.id}
+                  role="button" tabIndex={0} aria-label={agent.name + " " + (workers ? agent.activeBranch : agent.status)}
+                  onKeyDown={event => { if (event.key === "Enter" || event.key === " ") setSelectedAgent(agent); }}
                   onClick={() => setSelectedAgent(agent)}
                   transition={{ type: 'spring', stiffness: 480, damping: 32, mass: 0.8 }}
                   className={`relative p-3 rounded-[12px] bg-[#FFFFFF]/90 backdrop-blur-md cursor-pointer transition-shadow border border-[#E60000] shadow-[0_0_0_1px_rgba(230,0,0,0.3),0_0_24px_rgba(230,0,0,0.18)] ${
@@ -54,7 +58,7 @@ export const LeftRail: React.FC = () => {
                     </div>
 
                     <span className="text-[9.5px] font-bold tracking-wider uppercase px-1.5 py-0.5 rounded-[4px] bg-[#FDECEC] text-[#E60000] border border-[#F9CFCF] shrink-0">
-                      SPEAKING
+                      {workers ? 'ACTIVE' : 'SPEAKING'}
                     </span>
                   </div>
 
@@ -64,7 +68,7 @@ export const LeftRail: React.FC = () => {
                   </div>
 
                   {/* Micro Sparkline visualization (decoration for the demo) */}
-                  {!live && <div className="flex items-end justify-between gap-[3px] h-6 bg-[#F4F3EE] p-1.5 rounded-[6px] border border-[#E2E0D9]">
+                  {!live && <div className="flex items-end justify-between gap-[3px] h-6 bg-[#F5F5F5] p-1.5 rounded-[6px] border border-[#E2E2E2]">
                     {agent.sparkline.map((val, idx) => (
                       <div
                         key={idx}
@@ -80,7 +84,7 @@ export const LeftRail: React.FC = () => {
                   </div>
 
                   {/* Token Rate & Subagents */}
-                  <div className="mt-2 pt-2 border-t border-[#EDECE7] flex items-center justify-between text-[10px] mono text-[#5B5B5B]">
+                  <div className="mt-2 pt-2 border-t border-[#EDEDED] flex items-center justify-between text-[10px] mono text-[#5B5B5B]">
                     <span className="truncate">{live ? (agent.activeBranch ?? '') : `${agent.tokensVelocity} tok/s`}</span>
                     {agent.subAgentsCount ? (
                       <span className="font-medium text-[#161616]">+{agent.subAgentsCount} sub-agents</span>
@@ -98,21 +102,23 @@ export const LeftRail: React.FC = () => {
                 layout
                 layoutId={`agent-item-${agent.id}`}
                 key={agent.id}
+                role="button" tabIndex={0} aria-label={agent.name + " " + (workers ? agent.activeBranch : agent.status)}
+                onKeyDown={event => { if (event.key === "Enter" || event.key === " ") setSelectedAgent(agent); }}
                 onClick={() => setSelectedAgent(agent)}
                 transition={{ type: 'spring', stiffness: 480, damping: 32, mass: 0.8 }}
                 className={`group h-[38px] px-2.5 rounded-[8px] flex items-center justify-between cursor-pointer transition-colors ${
                   isSelected
-                    ? 'bg-[#EDECE7] text-[#161616] font-semibold'
-                    : 'hover:bg-[#EDECE7]/60 text-[#5B5B5B] hover:text-[#161616]'
+                    ? 'bg-[#EDEDED] text-[#161616] font-semibold'
+                    : 'hover:bg-[#EDEDED]/60 text-[#5B5B5B] hover:text-[#161616]'
                 }`}
               >
                 <div className="flex items-center gap-2 min-w-0">
                   {/* Status dot */}
-                  <div className="w-2 h-2 rounded-full border border-[#C9C6BC] shrink-0 flex items-center justify-center">
+                  <div className="w-2 h-2 rounded-full border border-[#C8C8C8] shrink-0 flex items-center justify-center">
                     {agent.status === 'orchestrating' ? (
                       <div className="w-1.5 h-1.5 rounded-full bg-[#161616]" />
                     ) : agent.status === 'debating' ? (
-                      <div className="w-1.5 h-1.5 rounded-full bg-[#B27000]" />
+                      <div className="w-1.5 h-1.5 rounded-full bg-[#B60000]" />
                     ) : (
                       <div className="w-1.5 h-1.5 rounded-full bg-transparent" />
                     )}
@@ -124,7 +130,7 @@ export const LeftRail: React.FC = () => {
                 </div>
 
                 <span className="text-[10.5px] text-[#5B5B5B]/80 font-normal shrink-0">
-                  {agent.role === 'scrum_master' ? 'Scrum' : agent.role.charAt(0).toUpperCase() + agent.role.slice(1)}
+                  {workers ? agent.activeBranch : agent.status}
                 </span>
               </motion.div>
             );
@@ -133,7 +139,7 @@ export const LeftRail: React.FC = () => {
       </div>
 
       {/* Skills Section with Solid/Hollow Square Indicators */}
-      <div className="mt-auto border-t border-[#E2E0D9] p-3 bg-[#F4F3EE]">
+      {!workers && <div className="mt-auto border-t border-[#E2E2E2] p-3 bg-[#F5F5F5]">
         <div className="flex items-center justify-between mb-2">
           <span className="text-[11px] font-bold tracking-wider uppercase text-[#5B5B5B]">
             SKILLS BENCH
@@ -150,13 +156,13 @@ export const LeftRail: React.FC = () => {
                 </span>
                 <span className="font-medium text-[#161616]">{skill.name}</span>
               </div>
-              <span className="text-[10.5px] mono font-semibold text-[#5B5B5B] bg-[#EDECE7] px-1.5 py-0.2 rounded-[3px]">
+              <span className="text-[10.5px] mono font-semibold text-[#5B5B5B] bg-[#EDEDED] px-1.5 py-0.2 rounded-[3px]">
                 ×{skill.claimedCount}
               </span>
             </div>
           ))}
         </div>
-      </div>
+      </div>}
     </aside>
   );
 };

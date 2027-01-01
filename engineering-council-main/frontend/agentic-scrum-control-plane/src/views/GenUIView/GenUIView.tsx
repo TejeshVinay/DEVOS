@@ -15,7 +15,7 @@ import { PRDReview } from '../../components/phases/PRDReview';
 import { ReviewLive } from '../../components/phases/ReviewLive';
 import { ShipLive } from '../../components/phases/ShipLive';
 import { ToastCaption } from '../../components/common/ToastCaption';
-import { deliveryPhase, useCouncilPlan } from '../../state/CouncilPlan';
+import { deliveryPhase, executionPlanDocument, planFilename, useCouncilPlan } from '../../state/CouncilPlan';
 import { useWorkspace } from '../../state/WorkspaceProvider';
 import { selectOpenQuestions } from '../../domain/selectors';
 import { useMeetingTranscript } from './useMeetingTranscript';
@@ -43,7 +43,7 @@ export function GenUIView() {
   const [smeOverlay, setSmeOverlay] = useState<Record<string, { smeAnswered: boolean; smeResponse: string }>>({});
   const { snapshot: meetingSnapshot, transcript, archived, meetingTitle } = useMeetingTranscript(smeOverlay);
   const [newProject, setNewProject] = useState(false);
-  const currentActivePhase: PhaseId = newProject ? 'kickoff' : deliveryPhase(delivery) ?? (archived ? 'prd' : snapshot.phaseId);
+  const currentActivePhase: PhaseId = newProject ? 'kickoff' : delivery?.agentRun?.status === 'running' && snapshot.phaseId === 'review' ? 'review' : deliveryPhase(delivery) ?? (archived ? 'prd' : snapshot.phaseId);
   const reviewing = council && !newProject && (currentActivePhase === 'prd' || archived || !!delivery?.run);
   const [viewingPhase, setViewingPhase] = useState<PhaseId>(currentActivePhase);
   const [completedPhases, setCompletedPhases] = useState<PhaseId[]>([]);
@@ -114,8 +114,11 @@ export function GenUIView() {
       type: artifact.title,
       lastModified: artifact.currentVersion,
       content: artifact.markdownContent ?? '',
-    })) : undefined),
-    [live, snapshot.artifacts],
+    })).concat(delivery?.plan ? [{
+      name: planFilename, type: 'OpenCode execution plan', lastModified: String(delivery.plan.revision),
+      size: 'v' + delivery.plan.revision, content: executionPlanDocument(delivery.plan, delivery.requirements),
+    }] : []) : undefined),
+    [live, snapshot.artifacts, delivery?.plan, delivery?.requirements],
   );
   const liveGraph = useMemo(() => (live ? buildLiveGraph(agents, snapshot.edges) : undefined), [live, agents, snapshot.edges]);
 
@@ -127,11 +130,11 @@ export function GenUIView() {
     void executeCommand({ type: 'phase.advance', workspaceId, phaseId: nextPhase });
   }, [executeCommand, workspaceId]);
 
-  const handleKickoffSubmit = (briefTitle: string, briefContent: string, repo?: string, constraints?: string[], teamSize?: number) => {
+  const handleKickoffSubmit = (briefTitle: string, briefContent: string, repo?: string, constraints?: string[], teamSize?: number, engine?: 'opencode' | 'agent', opencodeModel?: string) => {
     if (live) {
       // The backend starts the meeting and narrates it; the screen follows the phase it reports.
       setToastMessage('The team is starting the kickoff meeting.');
-      void executeCommand({ type: 'sprint.start', workspaceId, brief: briefContent, ...(briefTitle ? { title: briefTitle } : {}), ...(repo ? { repo } : {}), ...(constraints?.length ? { constraints } : {}), ...(teamSize ? { teamSize } : {}) });
+      void executeCommand({ type: 'sprint.start', workspaceId, brief: briefContent, ...(briefTitle ? { title: briefTitle } : {}), ...(repo ? { repo } : {}), ...(constraints?.length ? { constraints } : {}), ...(teamSize ? { teamSize } : {}), ...(engine ? { engine } : {}), ...(opencodeModel ? { opencodeModel } : {}) });
       return;
     }
     setToastMessage(`Meet 01 started — Problem: ${briefTitle.slice(0, 32)}...`);
@@ -267,7 +270,7 @@ export function GenUIView() {
   })();
 
   return (
-    <div className="min-h-screen bg-[#FCFCFB] text-[#161616] flex flex-col font-sans selection:bg-[#E60000]/15 selection:text-[#161616]">
+    <div className="min-h-screen bg-[#FFFFFF] text-[#161616] flex flex-col font-sans selection:bg-[#E60000]/15 selection:text-[#161616]">
       <TopBar
         currentPhase={viewingPhase}
         status={reviewing && delivery?.planningError ? 'Planning paused' : reviewing && currentActivePhase !== 'ship'
@@ -285,7 +288,7 @@ export function GenUIView() {
       {runStopped && (
         <div role="alert" className="mx-6 mt-3 p-3 rounded-xl border border-[#E60000]/40 bg-[#FDECEC] text-sm text-[#161616] flex items-center justify-between gap-4">
           <span><strong className="font-semibold">The run stopped.</strong> {runStopped.replace(/^The run stopped:\s*/, '')}</span>
-          <button onClick={handleRestartSprint} className="shrink-0 px-3 py-1.5 rounded-lg bg-[#161616] text-[#FCFCFB] text-xs font-semibold hover:bg-[#2B2B2B]">Start a new project</button>
+          <button onClick={handleRestartSprint} className="shrink-0 px-3 py-1.5 rounded-lg bg-[#161616] text-[#FFFFFF] text-xs font-semibold hover:bg-[#2B2B2B]">Start a new project</button>
         </div>
       )}
       <div className="flex-1 flex w-full relative">
@@ -299,7 +302,7 @@ export function GenUIView() {
         />
         <main
           className={`flex-1 min-w-0 min-h-[calc(100vh-96px)] pb-14 transition-all duration-300 relative ${
-            isHistoricalView ? 'opacity-85 filter contrast-95' : 'opacity-100'
+            isHistoricalView && !council ? 'opacity-85 filter contrast-95' : 'opacity-100'
           }`}
         >
           {newProject && <button className="mx-auto mt-4 block text-sm underline" onClick={() => setNewProject(false)}>Back to project</button>}
@@ -328,7 +331,7 @@ export function GenUIView() {
             )}
             {viewingPhase === 'review' && (
               <motion.div key="review" initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.98 }} transition={{ duration: 0.24 }} className="w-full flex justify-center">
-                {council ? <CouncilWorkspace stage="review" /> : live
+                {council && delivery?.engine !== 'agent' ? <CouncilWorkspace stage="review" /> : live
                   ? <ReviewLive sprints={snapshot.sprints} artifacts={snapshot.artifacts} messages={snapshot.messages} />
                   : <ReviewPhase agents={agents} onApproveAndShip={handleApproveAndShip} />}
               </motion.div>

@@ -1,4 +1,5 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
+import { useCouncilPlan } from '../../../../state/CouncilPlan';
 import { motion, AnimatePresence } from 'motion/react';
 import { useScrum } from '../../context/ScrumContext';
 import { Agent, DelegationEdge } from '../../types';
@@ -33,6 +34,17 @@ interface DelegationCanvasProps {
 
 export const DelegationCanvas: React.FC<DelegationCanvasProps> = ({ isMini = false, onExpand }) => {
   const { agents, edges, selectedAgent, setSelectedAgent, artifacts, live } = useScrum();
+  const state = useCouncilPlan()?.state;
+  const workers = agents.some(agent => agent.id.startsWith('worker:'));
+  const viewport = useRef<HTMLDivElement>(null);
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    const element = viewport.current;
+    if (!element || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => setCompact(element.clientWidth < 540 && !isMini));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [isMini]);
   const [zoom, setZoom] = useState<number>(isMini ? 0.78 : 1);
   const [pan, setPan] = useState<{ x: number; y: number }>({ x: isMini ? -20 : 40, y: isMini ? -10 : 30 });
   const [isDragging, setIsDragging] = useState(false);
@@ -74,7 +86,79 @@ export const DelegationCanvas: React.FC<DelegationCanvasProps> = ({ isMini = fal
       artifactRef: { name: doc.filename, version: doc.currentVersion, status: doc.status === 'approved' ? 'Accepted' : 'Waiting for you' },
     })),
   ];
-  const nodes = live ? liveNodes : demoNodes;
+  const tasks = state?.plan?.work.tasks ?? [];
+  const dependencies = new Map<string, string[]>();
+  const last = new Map<string, string>();
+  const columns = new Map<string, number>();
+  for (const task of tasks) {
+    const previous = last.get(task.domain);
+    dependencies.set(task.id, [...new Set([...task.depends, ...(previous ? [previous] : [])])]);
+    last.set(task.domain, task.id);
+  }
+  function column(id: string): number {
+    if (!columns.has(id)) columns.set(id, Math.max(0, ...dependencies.get(id)!.map(dep => column(dep) + 1)));
+    return columns.get(id)!;
+  }
+  const workerNodes: NodeLayout[] = [];
+  const taskEdges: DelegationEdge[] = [];
+  if (workers) {
+    const ordered = [...tasks].sort((a, b) => column(a.id) - column(b.id));
+    const ancestors = new Map<string, Set<string>>();
+    function upstream(id: string): Set<string> {
+      const known = ancestors.get(id);
+      if (known) return known;
+      const direct = dependencies.get(id) ?? [];
+      const all = new Set(direct.flatMap(parent => [parent, ...upstream(parent)]));
+      ancestors.set(id, all);
+      return all;
+    }
+    for (const task of ordered) {
+      const agent = agents.find(item => item.name === task.domain);
+      if (!agent) continue;
+      const passed = state?.execution?.completed[task.id];
+      const status = passed ? 'Passed' : !state?.execution ? 'Planned' : agent.activeTask === task.id ? agent.activeBranch : 'Queued';
+      workerNodes.push({
+        id: task.id, type: 'agent', label: task.id, roleTitle: task.domain + ' · OpenCode worker',
+        x: compact ? 36 : column(task.id) * 212, y: compact ? ordered.indexOf(task) * 108 : agents.indexOf(agent) * 145,
+        agentRef: { ...agent, activeTask: status ?? 'Planned' },
+      });
+      const parents = dependencies.get(task.id)!;
+      for (const dep of parents) {
+        if (parents.some(parent => upstream(parent).has(dep))) continue;
+        taskEdges.push({ id: dep + ':' + task.id, source: dep, target: task.id, latencyMs: 0,
+          isActive: !passed && agent.activeTask === task.id && agent.status === 'orchestrating' });
+      }
+    }
+    const integration = agents.find(agent => agent.name === 'Integration');
+    if (integration) {
+      workerNodes.push({ id: ':integration', type: 'agent', label: 'Integration and testing',
+        roleTitle: 'OpenCode worker session', agentRef: integration,
+        x: compact ? 36 : (Math.max(...columns.values()) + 1) * 212, y: compact ? tasks.length * 108 : (last.size - 1) * 72 });
+      for (const source of last.values()) {
+        if ([...last.values()].some(parent => upstream(parent).has(source))) continue;
+        taskEdges.push({ id: source + ':integration', source, target: ':integration', latencyMs: 0,
+          isActive: integration.status === 'orchestrating' });
+      }
+    }
+  }
+  const nodes = workers ? workerNodes : live ? liveNodes : demoNodes;
+  const width = Math.max(1, ...nodes.map(node => node.x + (workers && compact ? 260 : 185)));
+  const height = Math.max(1, ...nodes.map(node => node.y + 95));
+  useEffect(() => {
+    const element = viewport.current;
+    if (!element || !live) return;
+    const fit = () => {
+      const scale = workers && compact ? Math.min(1, (element.clientWidth - 32) / width)
+        : Math.max(0.2, Math.min(1, (element.clientWidth - 32) / width, (element.clientHeight - 64) / height));
+      setZoom(scale);
+      setPan({ x: Math.max(12, (element.clientWidth - width * scale) / 2), y: Math.max(12, (element.clientHeight - height * scale) / 2) });
+    };
+    fit();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(fit);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [live, width, height, compact, workers]);
 
   // Artifact edges
   const demoArtifactEdges: DelegationEdge[] = [
@@ -83,7 +167,7 @@ export const DelegationCanvas: React.FC<DelegationCanvasProps> = ({ isMini = fal
     { id: 'e-03-art2', source: 'agent-03', target: 'art-02', label: 'Raft Spec', isActive: true, latencyMs: 4 }
   ];
 
-  const allEdges = live ? edges : [...edges, ...demoArtifactEdges];
+  const allEdges = workers ? taskEdges : live ? edges : [...edges, ...demoArtifactEdges];
 
   // Selected neighbors calculation for Focus Mode (§5.2)
   const connectedNodeIds = new Set<string>();
@@ -114,15 +198,17 @@ export const DelegationCanvas: React.FC<DelegationCanvasProps> = ({ isMini = fal
 
   return (
     <div
+      ref={viewport}
       onMouseDown={handleMouseDown}
       onMouseMove={handleMouseMove}
       onMouseUp={handleMouseUp}
       onMouseLeave={handleMouseUp}
-      className={`w-full h-full relative overflow-hidden select-none bg-[#FCFCFB] ${
+      className={`w-full h-full relative select-none bg-[#FFFFFF] ${workers && compact ? 'overflow-auto' : 'overflow-hidden'} ${
         isMini ? 'cursor-pointer' : isDragging ? 'cursor-grabbing' : 'cursor-grab'
       }`}
       onClick={isMini ? onExpand : undefined}
     >
+      {workers && compact && <div style={{ height: height * zoom + 80 }} />}
       {/* Background Dot Grid + Radial Vignette */}
       <div 
         className="absolute inset-0 pointer-events-none"
@@ -141,7 +227,7 @@ export const DelegationCanvas: React.FC<DelegationCanvasProps> = ({ isMini = fal
 
       {/* SVG Edges Layer */}
       <svg
-        className="absolute inset-0 w-full h-full pointer-events-none z-0"
+        className="absolute inset-0 w-full h-full overflow-visible pointer-events-none z-0"
         style={{
           transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
           transformOrigin: '0 0'
@@ -179,10 +265,12 @@ export const DelegationCanvas: React.FC<DelegationCanvasProps> = ({ isMini = fal
           const cy1 = sy + dy * 0.6;
           const cx2 = sx + dx * 0.8;
           const cy2 = sy + dy * 0.4;
-          const pathD = `M ${sx} ${sy} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${tx} ${ty}`;
+          const pathD = workers && compact
+            ? `M ${sourceNode.x} ${sy} H 12 V ${ty} H ${targetNode.x}`
+            : `M ${sx} ${sy} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${tx} ${ty}`;
 
           const isEdgeSelected = selectedAgent && (edge.source === selectedAgent.id || edge.target === selectedAgent.id);
-          const isDimmed = selectedAgent && !isEdgeSelected;
+          const isDimmed = !workers && selectedAgent && !isEdgeSelected;
 
           return (
             <g key={edge.id} opacity={isDimmed ? 0.25 : 1} className="transition-opacity duration-300">
@@ -190,7 +278,7 @@ export const DelegationCanvas: React.FC<DelegationCanvasProps> = ({ isMini = fal
               <path
                 d={pathD}
                 fill="none"
-                stroke={edge.isActive ? '#C9C6BC' : '#E2E0D9'}
+                stroke={workers ? '#666666' : edge.isActive ? '#C8C8C8' : '#E2E2E2'}
                 strokeWidth={edge.isActive ? 2 : 1.5}
               />
 
@@ -215,7 +303,7 @@ export const DelegationCanvas: React.FC<DelegationCanvasProps> = ({ isMini = fal
                     height="18"
                     rx="4"
                     fill="#FFFFFF"
-                    stroke="#E2E0D9"
+                    stroke="#E2E2E2"
                     strokeWidth="1"
                   />
                   <text
@@ -245,10 +333,10 @@ export const DelegationCanvas: React.FC<DelegationCanvasProps> = ({ isMini = fal
         }}
       >
         {nodes.map(node => {
-          const isSelected = selectedAgent?.id === node.id;
-          const isConnected = !selectedAgent || connectedNodeIds.has(node.id);
+          const isSelected = selectedAgent?.id === (workers ? node.agentRef?.id : node.id);
+          const isConnected = workers || !selectedAgent || connectedNodeIds.has(node.id);
           const opacity = isConnected ? 1 : 0.45;
-          const isLive = node.agentRef?.isLive;
+          const isLive = workers ? node.agentRef?.isLive && node.agentRef.activeTask === 'running' : node.agentRef?.isLive;
 
           if (node.type === 'agent') {
             const agent = node.agentRef;
@@ -261,7 +349,7 @@ export const DelegationCanvas: React.FC<DelegationCanvasProps> = ({ isMini = fal
                     top: `${node.y}px`,
                     opacity,
                   }}
-                  className="absolute w-[185px] p-2.5 rounded-[12px] bg-[#F4F3EE] border border-dashed border-[#C9C6BC] pointer-events-none"
+                  className="absolute w-[185px] p-2.5 rounded-[12px] bg-[#F5F5F5] border border-dashed border-[#C8C8C8] pointer-events-none"
                 >
                   <span className="font-bold text-[12.5px] text-[#5B5B5B] truncate">{node.label}</span>
                   <div className="text-[10px] text-[#8E8E8E] font-medium">Unavailable in snapshot</div>
@@ -271,30 +359,32 @@ export const DelegationCanvas: React.FC<DelegationCanvasProps> = ({ isMini = fal
             return (
               <motion.div
                 key={node.id}
+                role="button" tabIndex={0} aria-label={node.label + ' ' + node.roleTitle}
+                onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') setSelectedAgent(agent, workers ? node.id : undefined); }}
                 onClick={e => {
                   e.stopPropagation();
-                  setSelectedAgent(agent);
+                  setSelectedAgent(agent, workers ? node.id : undefined);
                 }}
                 style={{
                   left: `${node.x}px`,
                   top: `${node.y}px`,
                   opacity
                 }}
-                className={`absolute w-[185px] p-2.5 rounded-[12px] bg-[#FFFFFF]/90 backdrop-blur-md border pointer-events-auto transition-all duration-200 ${
+                className={`absolute ${workers && compact ? "w-[260px]" : "w-[185px]"} p-2.5 rounded-[12px] bg-[#FFFFFF]/90 backdrop-blur-md border pointer-events-auto transition-all duration-200 ${
                   isLive
                     ? 'border-[#E60000] shadow-[0_0_24px_rgba(230,0,0,0.22)]'
                     : isSelected
                     ? 'border-[#161616] ring-2 ring-[#161616] shadow-md'
-                    : 'border-[#E2E0D9] shadow-xs hover:border-[#C9C6BC]'
+                    : 'border-[#E2E2E2] shadow-xs hover:border-[#C8C8C8]'
                 }`}
               >
                 <div className="flex items-center justify-between mb-1">
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <span className={`w-2 h-2 rounded-full ${isLive ? 'bg-[#E60000] live-pulse' : 'bg-[#0F8A4B]'}`} />
-                    <span className="font-bold text-[12.5px] text-[#161616] truncate">{node.label}</span>
+                    <span className={`w-2 h-2 rounded-full ${isLive ? 'bg-[#E60000] live-pulse' : 'bg-[#161616]'}`} />
+                    <span title={node.label} className="font-bold text-[12.5px] text-[#161616] truncate">{node.label}</span>
                   </div>
-                  {agent.subAgentsCount ? (
-                    <span className="text-[9.5px] font-bold text-[#5B5B5B] bg-[#F4F3EE] px-1.5 py-0.2 rounded-full border border-[#E2E0D9]">
+                  {workers ? null : agent.subAgentsCount ? (
+                    <span className="text-[9.5px] font-bold text-[#5B5B5B] bg-[#F5F5F5] px-1.5 py-0.2 rounded-full border border-[#E2E2E2]">
                       +{agent.subAgentsCount}
                     </span>
                   ) : (
@@ -306,13 +396,13 @@ export const DelegationCanvas: React.FC<DelegationCanvasProps> = ({ isMini = fal
                   {node.roleTitle}
                 </div>
 
-                <div className="pt-1.5 border-t border-[#EDECE7] flex items-center justify-between text-[9px] mono text-[#5B5B5B]">
+                <div className="pt-1.5 border-t border-[#EDEDED] flex items-center justify-between text-[9px] mono text-[#5B5B5B]">
                   {live ? (
-                    <span className="truncate">{agent.activeBranch ?? agent.activeTask}</span>
+                    <span className="truncate">{workers && agent.name !== 'Integration' ? agent.activeTask : agent.activeBranch ?? agent.activeTask}</span>
                   ) : (
                     <>
                       <span>{agent.tokensVelocity} tok/s</span>
-                      <span className="text-[#0F8A4B] font-semibold">{agent.confidenceScore}%</span>
+                      <span className="text-[#161616] font-semibold">{agent.confidenceScore}%</span>
                     </>
                   )}
                 </div>
@@ -325,14 +415,14 @@ export const DelegationCanvas: React.FC<DelegationCanvasProps> = ({ isMini = fal
               <div
                 key={node.id}
                 style={{ left: `${node.x}px`, top: `${node.y}px`, opacity }}
-                className="absolute w-[185px] p-2.5 rounded-[12px] bg-[#E8F0FA]/90 backdrop-blur-md border border-[#0057B8]/40 shadow-xs pointer-events-auto"
+                className="absolute w-[185px] p-2.5 rounded-[12px] bg-[#E8F0FA]/90 backdrop-blur-md border border-[#161616]/40 shadow-xs pointer-events-auto"
               >
                 <div className="flex items-center justify-between mb-1">
                   <div className="flex items-center gap-1.5">
-                    <ShieldCheck className="w-3.5 h-3.5 text-[#0057B8]" />
-                    <span className="font-bold text-[12.5px] text-[#0057B8]">{node.label}</span>
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#161616]" />
+                    <span className="font-bold text-[12.5px] text-[#161616]">{node.label}</span>
                   </div>
-                  <span className="text-[9px] font-bold uppercase tracking-wider text-[#0057B8] bg-[#0057B8]/10 px-1 rounded-xs">
+                  <span className="text-[9px] font-bold uppercase tracking-wider text-[#161616] bg-[#161616]/10 px-1 rounded-xs">
                     GOVERNANCE
                   </span>
                 </div>
@@ -346,7 +436,7 @@ export const DelegationCanvas: React.FC<DelegationCanvasProps> = ({ isMini = fal
             <div
               key={node.id}
               style={{ left: `${node.x}px`, top: `${node.y}px`, opacity }}
-              className="absolute w-[185px] p-2.5 rounded-[8px] bg-[#F4F3EE] border border-[#C9C6BC] shadow-xs pointer-events-auto"
+              className="absolute w-[185px] p-2.5 rounded-[8px] bg-[#F5F5F5] border border-[#C8C8C8] shadow-xs pointer-events-auto"
             >
               <div className="flex items-center gap-1.5 mb-1">
                 <FileText className="w-3.5 h-3.5 text-[#161616]" />
@@ -355,7 +445,7 @@ export const DelegationCanvas: React.FC<DelegationCanvasProps> = ({ isMini = fal
                 </span>
                 <span className="text-[9px] mono text-[#5B5B5B]">{node.artifactRef?.version}</span>
               </div>
-              <div className="text-[10px] text-[#0F8A4B] font-semibold">
+              <div className="text-[10px] text-[#161616] font-semibold">
                 {node.artifactRef?.status}
               </div>
             </div>
@@ -365,27 +455,35 @@ export const DelegationCanvas: React.FC<DelegationCanvasProps> = ({ isMini = fal
 
       {/* Floating Canvas Controls (for full canvas tab) */}
       {!isMini && (
-        <div className="absolute bottom-5 right-5 z-20 flex items-center gap-1.5 bg-[#FFFFFF]/90 backdrop-blur-md p-1.5 rounded-[10px] border border-[#E2E0D9] shadow-md">
+        <div className="absolute bottom-5 right-5 z-20 flex items-center gap-1.5 bg-[#FFFFFF]/90 backdrop-blur-md p-1.5 rounded-[10px] border border-[#E2E2E2] shadow-md">
           <button
             onClick={() => setZoom(prev => Math.min(prev + 0.15, 1.8))}
-            className="p-1.5 hover:bg-[#F4F3EE] rounded-[6px] text-[#161616] cursor-pointer"
+            className="p-1.5 hover:bg-[#F5F5F5] rounded-[6px] text-[#161616] cursor-pointer"
             title="Zoom In"
           >
             <ZoomIn className="w-4 h-4" />
           </button>
           <button
-            onClick={() => setZoom(prev => Math.max(prev - 0.15, 0.5))}
-            className="p-1.5 hover:bg-[#F4F3EE] rounded-[6px] text-[#161616] cursor-pointer"
+            onClick={() => setZoom(prev => Math.max(prev - 0.15, 0.3))}
+            className="p-1.5 hover:bg-[#F5F5F5] rounded-[6px] text-[#161616] cursor-pointer"
             title="Zoom Out"
           >
             <ZoomOut className="w-4 h-4" />
           </button>
           <button
             onClick={() => {
-              setZoom(1);
-              setPan({ x: 40, y: 30 });
+              const element = viewport.current;
+              if (live && element) {
+                const scale = compact && workers ? Math.min(1, (element.clientWidth - 32) / width)
+                  : Math.min(1, (element.clientWidth - 32) / width, (element.clientHeight - 64) / height);
+                setZoom(scale);
+                setPan({ x: Math.max(12, (element.clientWidth - width * scale) / 2), y: 12 });
+              } else {
+                setZoom(1);
+                setPan({ x: 40, y: 30 });
+              }
             }}
-            className="p-1.5 hover:bg-[#F4F3EE] rounded-[6px] text-[#161616] cursor-pointer"
+            className="p-1.5 hover:bg-[#F5F5F5] rounded-[6px] text-[#161616] cursor-pointer"
             title="Reset Viewport"
           >
             <RotateCcw className="w-4 h-4" />
@@ -394,12 +492,12 @@ export const DelegationCanvas: React.FC<DelegationCanvasProps> = ({ isMini = fal
       )}
 
       {/* Focus Mode helper chip */}
-      {!isMini && selectedAgent && (
+      {!isMini && !workers && selectedAgent && (
         <div className="absolute top-4 left-4 z-20 flex items-center gap-2 bg-[#161616] text-[#FFFFFF] px-3 py-1.5 rounded-[8px] text-[11px] font-medium shadow-md">
           <span>Focus Mode: {selectedAgent.name}</span>
           <button
             onClick={() => setSelectedAgent(null)}
-            className="text-[10px] text-[#C9C6BC] hover:text-[#FFFFFF] underline cursor-pointer ml-1"
+            className="text-[10px] text-[#C8C8C8] hover:text-[#FFFFFF] underline cursor-pointer ml-1"
           >
             Clear
           </button>

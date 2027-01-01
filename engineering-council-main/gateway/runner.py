@@ -167,25 +167,37 @@ class WorkspaceRun:
 
     # ------------------------------------------------------------------ starting
 
-    async def start(self, brief: str, title: Optional[str] = None, repo: Optional[str] = None, constraints: Optional[list[str]] = None, team_size: Optional[int] = None) -> None:
+    async def start(self, brief: str, title: Optional[str] = None, repo: Optional[str] = None, constraints: Optional[list[str]] = None, team_size: Optional[int] = None, *, engine: str = "opencode", opencode_model: str | None = None, previous_meeting: Path | None = None) -> None:
         from meetings.meeting import meeting_dir
         from meetings.models import MeetingInput
 
         if self.active:
             raise Conflict("A run is already in progress in this workspace.")
+        if engine not in ("agent", "opencode"):
+            raise Conflict("Choose OpenCode or Agent Runtime")
         required_size = getattr(self.settings, "meeting_team_size", None)
         if required_size is not None:
             if team_size is not None and team_size != required_size:
                 raise Conflict(f"This meeting launcher requires exactly {required_size} developers.")
             team_size = required_size
         # The repository is cloned during the pod meeting, so a private one needs the GitHub CLI's credentials from the very start, as in the terminal.
+        target = (repo or self.settings.repo or "").strip()
         if getattr(self.settings, "meetings_only", False):
-            target = (repo or self.settings.repo or "").strip()
             if target.lower().startswith(("http://", "https://")):
                 raise Conflict("Meetings-only mode accepts local repositories only; remote cloning is disabled.")
         else:
             from team.cli import use_github_credentials
             use_github_credentials()
+        if hasattr(self.settings, "close_previous"):
+            try:
+                await self.settings.close_previous()
+            except (OSError, ValueError) as exc:
+                raise Conflict(str(exc)) from exc
+        if hasattr(self.settings, "handoff") and target:
+            try:
+                target = str(self.settings.handoff.prepare_project(target))
+            except (OSError, ValueError) as exc:
+                raise Conflict(str(exc)) from exc
         self.loop = asyncio.get_running_loop()
         self.run_no += 1
         self.reset()  # a new project starts from a clean slate: nothing of the previous one stays on screen
@@ -193,14 +205,18 @@ class WorkspaceRun:
         self.document_accepted, self.document_revisions, self.docs_approval_ids = False, 0, set()
         self.project_name = project_name_from(brief, title)
         self.brief, self.constraints = brief.strip(), [c.strip() for c in (constraints or []) if isinstance(c, str) and c.strip()]
-        target = (repo or self.settings.repo or "").strip()
         is_url = target.lower().startswith(("http://", "https://"))
         name = self.project_name
-        inp = MeetingInput(project_name=name, problem=brief.strip(), constraints=[c.strip() for c in (constraints or []) if isinstance(c, str) and c.strip()], repo_path=target if target and not is_url else None,
+        inp = MeetingInput(engine=engine, opencode_model=opencode_model if engine == "opencode" else None, project_name=name, problem=brief.strip(), constraints=[c.strip() for c in (constraints or []) if isinstance(c, str) and c.strip()], repo_path=target if target and not is_url else None,
                            github_url=target if is_url else None, output_dir=str(self.settings.output_dir), team_size=team_size)
         if (meeting_dir(inp) / "meeting.json").exists():  # the same project name again: a new folder, not a clash
             inp = inp.model_copy(update={"project_name": f"{name} {time.strftime('%Y%m%d-%H%M%S')}"})
         self.meeting_dir = meeting_dir(inp)
+        if hasattr(self.settings, "handoff"):
+            if previous_meeting:
+                self.settings.handoff.link_usage(self.meeting_dir, previous_meeting)
+            else:
+                self.settings.handoff.attach_model_checks(self.meeting_dir)
         self.state = "meeting"
         log.info("NEW PROJECT \"%s\"  repo=%s  constraints=%d  output=%s", self.project_name, target or "(none: built locally)", len(inp.constraints), self.meeting_dir)
         self.set_phase("brainstorm")
@@ -259,11 +275,40 @@ class WorkspaceRun:
                 log.info("memory started at kickoff: the pod's notes on the repository are in %s", memory.root)
 
             hook = make_hook(api_key=getattr(settings, "api_key", None), model=getattr(settings, "model", None), on_memory=opened)
-        result = await run_meeting(inp, settings, self.deps.meeting_llm(settings), bridge, interactive=True, a2a=getattr(self.settings, "a2a", True), on_explored=hook)
+        self.meeting_client = self.deps.meeting_llm(settings)
+        try:
+            result = await run_meeting(inp, settings, self.meeting_client, bridge, interactive=True,
+                                       a2a=getattr(self.settings, "a2a", True), on_explored=hook)
+        finally:
+            self.meeting_client = None
         self.meeting_dir = result.out_dir
         self.verified = result.report.passed
         bridge.finished(result.report.passed)
         publish_documents(self, "draft")
+
+    def start_agent(self, meeting: Path) -> None:
+        from meetings.models import MeetingInput
+
+        if self.active:
+            raise Conflict("A run is already in progress in this workspace.")
+        inp = MeetingInput.model_validate_json((meeting / "input.json").read_text("utf8"))
+        self.meeting_dir = meeting
+        self.project_name = inp.project_name
+        self.state = "building"
+        self.set_phase("build")
+        self.task = asyncio.create_task(self._agent_build(inp))
+
+    async def _agent_build(self, inp: Any) -> None:
+        try:
+            await self._build(inp)
+            self.state = "done"
+        except (Exception, asyncio.CancelledError) as exc:
+            self.state = "failed"
+            self.error = str(exc) or "Agent Runtime stopped"
+            self.settings.handoff.agent_failed(self.meeting_dir, self.error)
+            self.narrator.system("team", self.error)
+            if isinstance(exc, asyncio.CancelledError):
+                raise
 
     async def _build(self, inp: Any) -> None:
         from council.pipeline import carry_repo
@@ -280,6 +325,8 @@ class WorkspaceRun:
         args.no_memory = not getattr(self.settings, "memory", True)
         args.unattended = bool(getattr(self.settings, "unattended", False))
         args.repair_rounds = int(getattr(self.settings, "repair_rounds", 2))
+        if hasattr(self.settings, "handoff"):
+            args.no_publish = args.no_live_publish = True
         carry_repo(args, self.meeting_dir)
         config, _ = config_from_args(args)
         repo = (args.repo or "").strip()
@@ -301,7 +348,7 @@ class WorkspaceRun:
         for warning in result.warnings:
             log.warning("team: %s", warning)
             self.narrator.system("team", f"Warning: {warning}")
-        if not result.published_to:
+        if not result.published_to and not hasattr(self.settings, "handoff"):
             where = engine.repo.origin
             log.warning("nothing was pushed to a remote repository; the branches are in %s", where)
             self.narrator.system("team", f"Nothing was pushed to GitHub (no repository with a remote was given, or the push failed: see the warnings above). "
@@ -313,6 +360,8 @@ class WorkspaceRun:
                 "id": "art-team-report", "title": "Team report", "filename": "team_report.md", "status": "approved", "currentVersion": "v1.0",
                 "acceptedCount": 0, "totalRequired": 0, "markdownContent": report, "acceptedBy": [],
             })
+        if hasattr(self.settings, "handoff"):
+            self.settings.handoff.finish_agent(self.meeting_dir, engine.repo.origin, result.final_branch, result.passed, result.usage)
         self.set_phase("ship")
         self.narrator.system("team", f"Done: {sum(1 for f in result.features if f.status == 'merged')}/{len(result.features)} features merged; "
                              f"verification {'passed' if result.passed else 'did not pass'}. Review {result.final_branch}; nothing was merged into main.")

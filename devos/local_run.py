@@ -39,7 +39,7 @@ class FileScope:
     files: tuple = ()
     root: Path | None = None
 
-    PROTECTED = ('.git', '.devos', '.opencode', 'opencode.json', 'opencode.jsonc')
+    PROTECTED = ('.git', '.council-artifacts', '.devos', '.opencode', 'opencode.json', 'opencode.jsonc')
 
     def __post_init__(self):
         for name in self.files:

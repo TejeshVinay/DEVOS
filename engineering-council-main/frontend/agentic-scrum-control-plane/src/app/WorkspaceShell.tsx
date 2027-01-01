@@ -70,7 +70,7 @@ export function WorkspaceShell() {
   function currentView(): WorkspaceMode {
     if (!devos) return 'genui';
     if (window.location.hash === '#standup' || (!window.location.hash && new URLSearchParams(window.location.search).has('standup'))) return 'standup';
-    return ['#documents', '#overview', '#opencode', '#control-plane', '#execution'].includes(window.location.hash)
+    return ['#documents', '#overview', '#opencode', '#control-plane', '#execution', '#canvas', '#ship'].includes(window.location.hash)
       ? 'control-plane' : 'genui';
   }
   const [mode, setMode] = useState<WorkspaceMode>(currentView);
@@ -147,12 +147,12 @@ export function WorkspaceShell() {
             {devos ? <CouncilProvider><ActiveView /></CouncilProvider> : <ActiveView />}
           </React.Suspense>
         )}
-        {live && status !== 'loading' && mode !== 'standup' && (!devos || mode === 'genui') && (
+        {live && status !== 'loading' && mode !== 'standup' && (
           // The GenUI screens show their own questions (the meeting's, the documents'); anything else the team needs from you appears here, in any view.
           // The Standup screen has panels for all of it, and this card would sit on top of them.
           <PendingDecisions
             questions={selectOpenQuestions(snapshot)}
-            kinds={mode === 'genui' ? ['approval'] : ['approval', 'meeting', 'documents']}
+            kinds={devos || mode === 'genui' ? ['approval'] : ['approval', 'meeting', 'documents']}
             onAnswer={answerDecision}
           />
         )}

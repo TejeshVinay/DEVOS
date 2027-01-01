@@ -1,7 +1,7 @@
 import type { PhaseId } from './types';
 
 export type WorkspaceCommand =
-  | { type: 'sprint.start'; workspaceId: string; brief: string; title?: string; repo?: string; constraints?: string[]; teamSize?: number }
+  | { type: 'sprint.start'; workspaceId: string; brief: string; title?: string; repo?: string; constraints?: string[]; teamSize?: number; opencodeModel?: string; engine?: 'opencode' | 'agent' }
   | { type: 'phase.advance'; workspaceId: string; phaseId: PhaseId }
   | { type: 'agent.task.reassign'; workspaceId: string; agentId: string; task: string }
   | { type: 'message.create'; workspaceId: string; message: Omit<import('./types').WorkspaceMessage, 'id'> }

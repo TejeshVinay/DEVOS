@@ -24,7 +24,7 @@ export const ReviewLive: React.FC<ReviewLiveProps> = ({ sprints, artifacts, mess
       transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
       className="mx-auto flex w-full max-w-[960px] flex-col px-6 py-8"
     >
-      <div className="mb-6 flex items-center justify-between border-b border-[#E7E6DF] pb-4">
+      <div className="mb-6 flex items-center justify-between border-b border-[#E6E6E6] pb-4">
         <div>
           <h2 className="text-[17px] font-semibold text-[#161616]">Final verification</h2>
           <p className="mt-0.5 text-xs text-[#5B5B5B]">
@@ -42,10 +42,10 @@ export const ReviewLive: React.FC<ReviewLiveProps> = ({ sprints, artifacts, mess
           <h3 className="mb-2 font-mono text-xs font-semibold uppercase tracking-wider text-[#5B5B5B]">Sprints</h3>
           <ul className="mb-5 space-y-2">
             {sprints.map((sprint) => (
-              <li key={sprint.id} className="flex items-center justify-between rounded-xl border border-[#E7E6DF] bg-[#FCFCFB] p-3 text-xs">
+              <li key={sprint.id} className="flex items-center justify-between rounded-xl border border-[#E6E6E6] bg-[#FFFFFF] p-3 text-xs">
                 <span className="mr-2 truncate font-medium text-[#161616]">{sprint.title}</span>
                 <span className="flex items-center gap-1 font-mono text-[11px] text-[#5B5B5B]">
-                  {sprint.status === 'completed' && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" />}
+                  {sprint.status === 'completed' && <CheckCircle2 className="h-3.5 w-3.5 text-[#161616]" />}
                   {sprint.progress}%
                 </span>
               </li>
@@ -59,7 +59,7 @@ export const ReviewLive: React.FC<ReviewLiveProps> = ({ sprints, artifacts, mess
                 key={report.id}
                 onClick={() => setSelected(index)}
                 className={`flex w-full items-center gap-2 truncate rounded-xl border p-2.5 text-left text-xs transition-colors ${
-                  index === selected ? 'border-[#161616] bg-[#FCFCFB] font-medium' : 'border-[#E7E6DF] bg-[#F4F3EE] text-[#5B5B5B] hover:bg-[#EAE9E2]'
+                  index === selected ? 'border-[#161616] bg-[#FFFFFF] font-medium' : 'border-[#E6E6E6] bg-[#F5F5F5] text-[#5B5B5B] hover:bg-[#EAEAEA]'
                 }`}
               >
                 <FileText className="h-3.5 w-3.5 shrink-0" />
@@ -70,7 +70,7 @@ export const ReviewLive: React.FC<ReviewLiveProps> = ({ sprints, artifacts, mess
         </div>
 
         <div className="lg:col-span-8">
-          <article className="rounded-2xl border border-[#E7E6DF] bg-[#FCFCFB] p-5 shadow-sm">
+          <article className="rounded-2xl border border-[#E6E6E6] bg-[#FFFFFF] p-5 shadow-sm">
             <pre className="max-h-[50vh] overflow-y-auto whitespace-pre-wrap font-sans text-[12.5px] leading-[20px] text-[#161616]">
               {current?.markdownContent || 'Select a report.'}
             </pre>

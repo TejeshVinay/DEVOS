@@ -6,12 +6,12 @@ export function SkillBadge({ skill, role }: { skill?: string | null; role?: stri
   return (
     <span className="flex flex-wrap items-center gap-1">
       {skill && (
-        <span data-testid="skill-badge" title="Skill taken for this meeting" className="rounded-[3px] border border-[#1F5FA8]/30 bg-[#1F5FA8]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#14447D]">
+        <span data-testid="skill-badge" title="Skill taken for this meeting" className="rounded-[3px] border border-[#555555]/30 bg-[#555555]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#444444]">
           {cap(skill)}
         </span>
       )}
       {role && (
-        <span data-testid="role-badge" title="Temporary role in this meeting" className="rounded-[3px] border border-[#7B3FA0]/30 bg-[#7B3FA0]/10 px-1.5 py-0.5 text-[10px] font-medium italic text-[#58297A]">
+        <span data-testid="role-badge" title="Temporary role in this meeting" className="rounded-[3px] border border-[#444444]/30 bg-[#444444]/10 px-1.5 py-0.5 text-[10px] font-medium italic text-[#444444]">
           {role}
         </span>
       )}

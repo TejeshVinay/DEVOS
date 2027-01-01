@@ -178,7 +178,7 @@ obvious alternative), assumptions, risks. Be specific enough that a colleague ca
 - evidence: the facts (user requirements, repository observations, well-known engineering practice) behind your material claims.
 - alternatives_considered: options you rejected, with the reason.
 - layout_sketch: the folder structure you would propose, as a plain-text tree of AT MOST 20 lines: top-level folders and only the few files that matter, never one line per file or per screen. Flat and simple.
-Every list in your answer holds at most 8 items; never enumerate names one after another.
+Limit each list to 3 items. Use one sentence per item. Keep the proposal under 350 words.
 - product_questions: ONLY questions whose answer changes product scope, user experience, budget or deadline, which an engineer \
 cannot decide alone. Each needs why_it_matters, 2-4 concrete options and a recommended_default. Maximum 3.
 
@@ -188,7 +188,7 @@ Set agent_id to "{agent_id}"."""
 # --------------------------------------------------------------------------- stage 4: the conversation
 
 PHASE_GOALS = {
-    "open": "EARLY IN THE MEETING. Read the others' proposals and react like a person in the room: credit what is strong, push on "
+    "open": "EARLY IN THE MEETING. Read the others' summaries and react like a person in the room: credit what is strong, push on "
     "what is weak or missing, connect your area to theirs, and offer an idea that combines two people's thinking.",
     "middle": "MID-CONVERSATION. Respond to what was just said, especially anything addressed to you. Go deeper on the open threads, "
     "answer objections against you, concede when convinced and rebut with a mechanism when not. Bring in something nobody has said. "
@@ -276,7 +276,7 @@ THE POD (each member's thesis):
 {theses}
 
 CONVERSATION SO FAR:
-{transcript_text(rounds, roster) or '(nothing yet)'}
+{transcript_text(rounds[-1:], roster, 6000) or '(nothing yet)'}
 
 DISPUTES STILL OPEN:
 {disp}
@@ -289,13 +289,10 @@ def turn_prompt(
     proposals: dict[str, AgentProposal], roster: dict[str, str], rounds, current_note, spoken_now,
     against_me: list[Dispute], max_disputes: int,
 ) -> str:
-    if turns_taken == 0:  # first time speaking: read everyone's full proposal; later the theses and component names are enough
-        others = "\n\n".join(f"=== {who(a, roster)} ===\n{p.model_dump_json()}" for a, p in proposals.items() if a != agent_id)
-    else:
-        others = "\n".join(
-            f"- {who(a, roster)}: {p.thesis} Components: {', '.join(c.name for c in p.components)}"
-            for a, p in proposals.items() if a != agent_id
-        )
+    others = "\n".join(
+        f"- {who(a, roster)}: {p.thesis} Components: {', '.join(c.name for c in p.components)}"
+        for a, p in proposals.items() if a != agent_id
+    )
     now = "\n".join(
         f"{who(t.agent_id, roster)} -> {u.to} [{u.kind}]: {u.text}" for t in spoken_now for u in t.utterances
     ) or "(nothing yet since the scrum master spoke)"
@@ -313,11 +310,11 @@ to say, reply to whoever just spoke, and stay quiet when they have nothing to ad
 YOUR OWN PROPOSAL:
 {own.model_dump_json()}
 
-THE OTHERS ({'full proposals' if turns_taken == 0 else 'summaries'}):
+THE OTHERS (summaries):
 {others}
 
 THE CONVERSATION SO FAR:
-{transcript_text(rounds, roster) or '(this is the start of the meeting)'}
+{transcript_text(rounds[-1:], roster, 4500) or '(this is the start of the meeting)'}
 
 THE SCRUM MASTER LAST STEERED THE ROOM WITH:
 {current_note.message_to_team or current_note.summary}
@@ -335,8 +332,8 @@ DISPUTES AGAINST YOU THAT YOU STILL OWE AN ANSWER TO:
 It is your turn to speak. Produce:
 - pass_turn: true ONLY if you honestly have nothing to add right now and owe no answer; then leave everything else empty. Do not \
 pass when someone addressed you or an objection against you is waiting.
-- utterances: 1-4 spoken points in your own voice. Each has to (a colleague id from {colleagues}, SCRUM_MASTER, or ALL), kind (BUILD_ON, \
-CHALLENGE, REBUT, INNOVATE, AGREE, CONCEDE or QUESTION) and text (2-5 sentences, addressing the person by id and referring to what they \
+- utterances: 1-2 spoken points in your own voice. Each has to (a colleague id from {colleagues}, SCRUM_MASTER, or ALL), kind (BUILD_ON, \
+CHALLENGE, REBUT, INNOVATE, AGREE, CONCEDE or QUESTION) and text (1-2 sentences, addressing the person by id and referring to what they \
 actually said). Answer whoever spoke just before you if it concerns you. Do not repeat what has already been said.
 - responses: one entry per dispute listed above as owed (dispute_id, stance ACCEPT/PARTIAL/REJECT, response, revised_position).
 - disputes: typed objections for MATERIAL problems only, at most {max_disputes} (target_agent one of {colleagues}; claim; severity \
@@ -396,7 +393,7 @@ THE OTHERS' THESES:
 {peers}
 
 THE CONVERSATION YOU HAD:
-{transcript_text(rounds, roster, 16000) or '(no conversation)'}
+{transcript_text(rounds[-1:], roster, 4500) or '(no conversation)'}
 
 OBJECTIONS RAISED DURING THE CONVERSATION:
 {disp}
@@ -408,7 +405,7 @@ ASSUMPTIONS ALREADY MADE ON THE HUMAN'S BEHALF:
 {_bullets(internal_notes)}
 
 Rethink honestly, through your {skill_label(skill)} skill and as a whole-system engineer:
-- answer_impact: 2-4 sentences on what each answer changes for your recommendations. If an answer invalidates something you \
+- answer_impact: One sentence on what each answer changes for your recommendations. If an answer invalidates something you \
 proposed (scope, scale, audience), say exactly what.
 - position_changes: every concrete thing you now propose differently, with the reason. Include concessions to colleagues.
 - unchanged: positions you still hold despite the answers, each with a reason.
@@ -521,6 +518,7 @@ HUMAN ANSWERS:
 
 KNOWN CAVEATS: {warnings or 'none'}
 
+Use concise, unique descriptions and one acceptance scenario per requirement unless a failure case needs another.
 Requirements:
 - summary, problem, personas (with goals), goals, non_goals, scope_in, scope_out, journeys (numbered steps, \
 including an error/empty path), risks, assumptions, dependencies, open_questions, success_metrics (measurable), \
@@ -531,15 +529,14 @@ decision_ids that cite ONLY DEC ids listed above. Be specific and testable. Cove
 decision with at least one requirement.
 - acceptance_criteria: AC-001... each with requirement_id (an existing FR/NFR id), given, when, then. Every \
 in-scope FUNCTIONAL requirement needs at least one; add negative-path criteria for important failures.
-- context_diagram: a Mermaid `flowchart LR` (no code fences) showing the personas/actors, the system as ONE box and any external \
-systems or services it depends on. Follow the Mermaid skill rules.
+- Omit context_diagram. Council derives it from personas and dependencies. Follow the Mermaid skill rules.
 - Do not list a non-goal as a requirement. Put out-of-scope ideas in non_goals/scope_out, not in_scope.
 - UNRESOLVED decisions must appear in open_questions.
 - Only use IDs you define here; never reference an ID that does not exist."""
 
 
 def technical_spec_prompt(ctx: str, decisions: list[Decision], product: ProductSpec) -> str:
-    reqs = "\n".join(f"- {r.id} ({r.kind}, in_scope={r.in_scope}): {r.title}" for r in product.requirements)
+    reqs = "\n".join(f"- {r.id} ({r.kind}, in_scope={r.in_scope}): {r.title} — {r.description}" for r in product.requirements)
     decs = "\n".join(
         f"- {d.decision_id} [{d.status}] {d.statement} => {d.chosen_option}" for d in decisions
     )
@@ -554,6 +551,7 @@ DECISIONS:
 REQUIREMENTS ALREADY FIXED (reference these ids, do not redefine them):
 {reqs}
 
+Use only the fields in your response schema. Avoid repeating the product requirements.
 Requirements:
 - tech_choices: concern, choice, rationale. The choice text must be a short name (e.g. "PostgreSQL 16") that you \
 will use verbatim everywhere else.
@@ -565,10 +563,7 @@ simple: no needless packages or layers.
 a project that has none. Contract.signature is the exact path/signature (e.g. "POST /api/items") and must be \
 used consistently.
 - directory_tree: a plain-text tree of the canonical layout (├── └── │, folders end with "/"), including tests, config and docs.
-- architecture_diagram: a Mermaid `flowchart TD` (no code fences) with exactly one node per component, labelled with the component \
-name as written in components, arrows from the component that uses to the one it depends on. Follow the Mermaid skill rules.
-- runtime_flows[].diagram: a Mermaid `sequenceDiagram` (or flowchart) for each flow, using the component names as participants.
-- data_model_diagram: a Mermaid `erDiagram` when (and only when) data_entities is non-empty; otherwise an empty string.
+- Omit diagrams. Council derives them from the component graph, flows and data entities.
 - error_states (code, condition, handling), validation_rules, config_vars (env/config contract), ui_notes \
 (empty string when there is no UI), security, failure_handling (timeouts, retries, recovery), observability, \
 testing (strategy incl. how to test without live services), verification_commands (exact commands, only where \

@@ -12,7 +12,7 @@ interface PRSparklineProps {
 const SparklineTooltip = ({ active, payload, label }: any) => {
   if (active && payload && payload.length) {
     return (
-      <div className="px-2.5 py-1.5 rounded-lg border border-[#E7E6DF] bg-[#FCFCFB]/95 backdrop-blur-md shadow-md text-xs font-mono select-none">
+      <div className="px-2.5 py-1.5 rounded-lg border border-[#E6E6E6] bg-[#FFFFFF]/95 backdrop-blur-md shadow-md text-xs font-mono select-none">
         <div className="text-[10px] text-[#8E8E8E]">{label}</div>
         <div className="font-semibold text-[#161616]">
           {payload[0].value} {payload[0].value === 1 ? 'PR merged' : 'PRs merged'}
@@ -27,34 +27,34 @@ export const PRSparkline: React.FC<PRSparklineProps> = ({ data, totalPRs }) => {
   return (
     <div className="w-full h-full flex flex-col justify-between py-1">
       {/* Sprint Swimlane */}
-      <div className="flex items-center justify-between pb-3 border-b border-[#E7E6DF] text-xs">
+      <div className="flex items-center justify-between pb-3 border-b border-[#E6E6E6] text-xs">
         <div className="flex items-center gap-6 font-mono text-[#5B5B5B]">
           <div className="flex items-center gap-2">
             <span className="font-medium text-[#161616]">Sprint 01</span>
             <span className="flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-700" />
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-700" />
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-700" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#161616]" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#161616]" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#161616]" />
             </span>
           </div>
 
-          <span className="text-[#D5D3CA]">──</span>
+          <span className="text-[#D4D4D4]">──</span>
 
           <div className="flex items-center gap-2">
             <span className="font-medium text-[#161616]">Sprint 02</span>
             <span className="flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-700" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#161616]" />
               <span className="text-[10px] text-[#E60000]">◆</span>
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-700" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#161616]" />
             </span>
           </div>
 
-          <span className="text-[#D5D3CA]">──</span>
+          <span className="text-[#D4D4D4]">──</span>
 
           <div className="flex items-center gap-2">
             <span className="font-medium text-[#161616]">Sprint 03 (Current)</span>
             <span className="flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-700" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#161616]" />
               <span className="w-1.5 h-1.5 rounded-full bg-[#E60000] animate-pulse" />
             </span>
           </div>
@@ -98,7 +98,7 @@ export const PRSparkline: React.FC<PRSparklineProps> = ({ data, totalPRs }) => {
                 activeDot={{
                   r: 3.5,
                   fill: '#E60000',
-                  stroke: '#FCFCFB',
+                  stroke: '#FFFFFF',
                   strokeWidth: 2,
                 }}
                 isAnimationActive={true}
@@ -114,7 +114,7 @@ export const PRSparkline: React.FC<PRSparklineProps> = ({ data, totalPRs }) => {
               />
               <Tooltip
                 content={<SparklineTooltip />}
-                cursor={{ stroke: '#D5D3CA', strokeWidth: 1 }}
+                cursor={{ stroke: '#D4D4D4', strokeWidth: 1 }}
               />
             </AreaChart>
           </ResponsiveContainer>
@@ -122,7 +122,7 @@ export const PRSparkline: React.FC<PRSparklineProps> = ({ data, totalPRs }) => {
       </div>
 
       {/* Yesterday / Today / Blockers Tri-column (§5) */}
-      <div className="grid grid-cols-3 gap-6 pt-3 border-t border-[#E7E6DF] text-xs">
+      <div className="grid grid-cols-3 gap-6 pt-3 border-t border-[#E6E6E6] text-xs">
         <div>
           <div className="text-[10.5px] uppercase font-mono text-[#8E8E8E] mb-1">
             Yesterday

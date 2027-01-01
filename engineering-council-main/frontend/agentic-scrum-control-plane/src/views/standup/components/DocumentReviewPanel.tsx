@@ -3,7 +3,7 @@ import type { StandupApproval, StandupDocumentReview } from '../models/standup';
 
 const LABEL: Record<StandupDocumentReview['status'], string> = { in_review: 'In review', approved: 'Approved', changes_requested: 'Changes requested' };
 const BADGE: Record<StandupDocumentReview['status'], string> = {
-  in_review: 'border-[#1F5FA8]/40 bg-[#1F5FA8]/10 text-[#14447D]', approved: 'border-[#0F8A4B]/40 bg-[#0F8A4B]/10 text-[#0B6636]',
+  in_review: 'border-[#555555]/40 bg-[#555555]/10 text-[#444444]', approved: 'border-[#161616]/40 bg-[#161616]/10 text-[#161616]',
   changes_requested: 'border-[#E60000]/40 bg-[#E60000]/10 text-[#8F0000]',
 };
 
@@ -17,7 +17,7 @@ export function DocumentReviewPanel({ reviews, approvals, disabled, onDecide }: 
       {reviews.length === 0 && approvals.length === 0 && <p className="text-[13px] text-[#8E8E8E]">No document is under review.</p>}
       <ul className="space-y-1.5" role="list">
         {reviews.map((r) => (
-          <li key={r.document_path} data-testid="document-review" data-status={r.status} className="rounded-lg border border-[#E2E0D9] bg-white p-2.5">
+          <li key={r.document_path} data-testid="document-review" data-status={r.status} className="rounded-lg border border-[#E2E2E2] bg-white p-2.5">
             <div className="flex items-center justify-between gap-2">
               <span className="font-mono text-[12.5px] text-[#161616]">{r.document_path}</span>
               <span className={`rounded-full border px-2 py-0.5 text-[10.5px] font-semibold ${BADGE[r.status]}`}>{LABEL[r.status]}</span>
@@ -53,7 +53,7 @@ function ApprovalCard({ approval, disabled, onDecide }: { approval: StandupAppro
         disabled={disabled || busy}
         onChange={(e) => setFeedback(e.target.value)}
         placeholder="What should change? (for a request for changes)"
-        className="mt-2 w-full rounded-md border border-[#E2E0D9] px-2 py-1.5 text-[12.5px] focus:border-[#161616] focus:outline-none disabled:bg-[#F4F3EE]"
+        className="mt-2 w-full rounded-md border border-[#E2E2E2] px-2 py-1.5 text-[12.5px] focus:border-[#161616] focus:outline-none disabled:bg-[#F5F5F5]"
       />
       <div className="mt-2 flex gap-1.5">
         <button type="button" disabled={disabled || busy} onClick={() => void decide(true)} className="rounded-md bg-[#161616] px-3 py-1.5 text-[12px] font-semibold text-white disabled:opacity-40">Approve</button>

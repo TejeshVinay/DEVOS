@@ -23,6 +23,7 @@ class Settings:
     max_quota_waits: int = 8  # separate budget for 429s, which are waited out rather than failed
     max_output_tokens: int = 32768  # spec, repair and revision calls
     max_turn_tokens: int = 8192  # every other call: a developer or scrum-master answer is never this long, so a runaway ends early
+    parallel_technical_spec: bool = False
     max_concurrency: int = 2  # free-tier quotas are per minute; two calls at a time is gentler
     min_quorum: int = 4  # proposals required to continue the meeting (of six developers)
     conversation_max_turns: int = 2  # cap on speaking turns (was 60); the conversation normally ends earlier by itself

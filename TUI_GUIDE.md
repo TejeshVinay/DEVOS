@@ -3,7 +3,7 @@
 From your project folder, launch in PowerShell:
 
 ```powershell
-& 'C:\Users\tejes\OneDrive\Desktop\vinay\DEVOS\devos.cmd' tui
+.\devos.cmd tui
 ```
 
 Open the project and enter its description. Type a requirement in the bottom composer. Enter submits; Alt+Enter adds a line. DevOS records repository reconnaissance, then presents a workflow choice. Direct Build opens a task form. Leave Allowed files blank to let D1 create or edit files in its private checkout. Enter one project-relative path per line to limit edits to specific files. Edit approvals and candidate review still apply. An optional acceptance check can be entered as `[["python", "hello.py"]]`. The configured OpenCode model is `opencode/deepseek-v4.1-flash-free`.

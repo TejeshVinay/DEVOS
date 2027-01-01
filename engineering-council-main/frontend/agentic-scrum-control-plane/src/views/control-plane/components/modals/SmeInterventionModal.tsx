@@ -36,13 +36,13 @@ export const SmeInterventionModal: React.FC = () => {
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.96, y: 10 }}
         transition={{ type: 'spring', stiffness: 450, damping: 32 }}
-        className="w-full max-w-lg bg-[#FCFCFB] border border-[#E2E0D9] rounded-[16px] shadow-[0_20px_48px_rgba(22,22,22,0.16)] overflow-hidden flex flex-col"
+        className="w-full max-w-lg bg-[#FFFFFF] border border-[#E2E2E2] rounded-[16px] shadow-[0_20px_48px_rgba(22,22,22,0.16)] overflow-hidden flex flex-col"
       >
         {/* Header */}
-        <div className="px-6 py-4 border-b border-[#E2E0D9] flex items-center justify-between bg-[#FFFFFF]">
+        <div className="px-6 py-4 border-b border-[#E2E2E2] flex items-center justify-between bg-[#FFFFFF]">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-[8px] bg-[#E8F0FA] flex items-center justify-center border border-[#0057B8]/20">
-              <ShieldAlert className="w-4 h-4 text-[#0057B8]" />
+            <div className="w-8 h-8 rounded-[8px] bg-[#E8F0FA] flex items-center justify-center border border-[#161616]/20">
+              <ShieldAlert className="w-4 h-4 text-[#161616]" />
             </div>
             <div>
               <h3 className="font-bold text-[15px] text-[#161616]">
@@ -56,7 +56,7 @@ export const SmeInterventionModal: React.FC = () => {
 
           <button
             onClick={() => setIsSmeModalOpen(false)}
-            className="p-1.5 rounded-[6px] text-[#5B5B5B] hover:text-[#161616] hover:bg-[#F4F3EE] cursor-pointer"
+            className="p-1.5 rounded-[6px] text-[#5B5B5B] hover:text-[#161616] hover:bg-[#F5F5F5] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -74,7 +74,7 @@ export const SmeInterventionModal: React.FC = () => {
               placeholder="e.g. Ingestion engine must acknowledge orders in under 18ms p99 with FINMA Art. 14 SHA-256 chain..."
               rows={3}
               required
-              className="w-full p-3 bg-[#FFFFFF] border border-[#C9C6BC] rounded-[8px] text-[12.5px] text-[#161616] placeholder-[#5B5B5B]/60 outline-none focus:border-[#0057B8] focus:ring-1 focus:ring-[#0057B8]"
+              className="w-full p-3 bg-[#FFFFFF] border border-[#C8C8C8] rounded-[8px] text-[12.5px] text-[#161616] placeholder-[#5B5B5B]/60 outline-none focus:border-[#161616] focus:ring-1 focus:ring-[#161616]"
             />
           </div>
 
@@ -89,7 +89,7 @@ export const SmeInterventionModal: React.FC = () => {
                   type="button"
                   key={idx}
                   onClick={() => handleSelectPreset(preset)}
-                  className="text-left p-2 rounded-[6px] bg-[#F4F3EE] hover:bg-[#EDECE7] border border-[#E2E0D9] text-[11.5px] text-[#161616] transition-colors cursor-pointer flex items-center justify-between group"
+                  className="text-left p-2 rounded-[6px] bg-[#F5F5F5] hover:bg-[#EDEDED] border border-[#E2E2E2] text-[11.5px] text-[#161616] transition-colors cursor-pointer flex items-center justify-between group"
                 >
                   <span className="truncate pr-2">{preset}</span>
                   <ArrowRight className="w-3 h-3 text-[#5B5B5B] group-hover:text-[#161616] shrink-0" />
@@ -99,7 +99,7 @@ export const SmeInterventionModal: React.FC = () => {
           </div>
 
           {/* Footer actions */}
-          <div className="mt-2 pt-4 border-t border-[#E2E0D9] flex items-center justify-end gap-3">
+          <div className="mt-2 pt-4 border-t border-[#E2E2E2] flex items-center justify-end gap-3">
             <button
               type="button"
               onClick={() => setIsSmeModalOpen(false)}
@@ -109,7 +109,7 @@ export const SmeInterventionModal: React.FC = () => {
             </button>
             <button
               type="submit"
-              className="px-4 py-2 bg-[#0057B8] hover:bg-[#004694] text-[#FFFFFF] text-[12px] font-semibold rounded-[8px] transition-all cursor-pointer flex items-center gap-1.5 shadow-sm active:scale-[0.98]"
+              className="px-4 py-2 bg-[#161616] hover:bg-[#004694] text-[#FFFFFF] text-[12px] font-semibold rounded-[8px] transition-all cursor-pointer flex items-center gap-1.5 shadow-sm active:scale-[0.98]"
             >
               <span>Broadcast Directive</span>
               <ArrowRight className="w-3.5 h-3.5" />

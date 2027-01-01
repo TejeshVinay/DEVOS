@@ -34,16 +34,16 @@ export const PRDReview: React.FC<PRDReviewProps> = ({ documents, awaitingDecisio
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs text-[#5B5B5B]">
         <h2 className="text-[17px] font-semibold tracking-tight text-[#161616]">Read the documents before anything is built</h2>
         <span className="flex items-center gap-2 font-mono text-[11px]">
-          <span className={`h-2 w-2 rounded-full ${awaitingDecision ? 'animate-pulse bg-[#E60000]' : 'bg-emerald-600'}`} />
+          <span className={`h-2 w-2 rounded-full ${awaitingDecision ? 'animate-pulse bg-[#E60000]' : 'bg-[#161616]'}`} />
           {import.meta.env.VITE_DEVOS === 'true' ? 'Review and approve in Documents' : awaitingDecision ? 'Waiting for your decision' : everyoneAgreed ? 'You accepted these' : 'Not ready yet'}
         </span>
       </div>
 
       {documents.length === 0 ? (
-        <p className="rounded-2xl border border-[#E7E6DF] bg-[#FCFCFB] p-6 text-sm text-[#5B5B5B]">The documents are being written. They appear here when the meeting is done.</p>
+        <p className="rounded-2xl border border-[#E6E6E6] bg-[#FFFFFF] p-6 text-sm text-[#5B5B5B]">The documents are being written. They appear here when the meeting is done.</p>
       ) : (
         <>
-          <div role="tablist" aria-label="Documents" className="mb-3 flex gap-1 rounded-lg border border-[#E7E6DF] bg-[#F4F3EE] p-1">
+          <div role="tablist" aria-label="Documents" className="mb-3 flex gap-1 rounded-lg border border-[#E6E6E6] bg-[#F5F5F5] p-1">
             {documents.map((doc, index) => (
               <button
                 key={doc.id}
@@ -51,7 +51,7 @@ export const PRDReview: React.FC<PRDReviewProps> = ({ documents, awaitingDecisio
                 aria-selected={index === selected}
                 onClick={() => setSelected(index)}
                 className={`flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-                  index === selected ? 'bg-[#FCFCFB] text-[#161616] shadow-sm' : 'text-[#5B5B5B] hover:text-[#161616]'
+                  index === selected ? 'bg-[#FFFFFF] text-[#161616] shadow-sm' : 'text-[#5B5B5B] hover:text-[#161616]'
                 }`}
               >
                 <FileText className="h-3 w-3" />
@@ -60,8 +60,8 @@ export const PRDReview: React.FC<PRDReviewProps> = ({ documents, awaitingDecisio
             ))}
           </div>
 
-          <article className="mb-4 rounded-2xl border border-[#E7E6DF] bg-[#FCFCFB] p-5 shadow-sm" aria-label={current.title}>
-            <header className="mb-3 flex items-center justify-between border-b border-[#E7E6DF] pb-2 text-[11px] font-mono text-[#8E8E8E]">
+          <article className="mb-4 rounded-2xl border border-[#E6E6E6] bg-[#FFFFFF] p-5 shadow-sm" aria-label={current.title}>
+            <header className="mb-3 flex items-center justify-between border-b border-[#E6E6E6] pb-2 text-[11px] font-mono text-[#8E8E8E]">
               <span>{current.title} · {current.currentVersion}</span>
               <span>{current.acceptedCount} of {current.totalRequired} signed off</span>
             </header>
@@ -74,8 +74,8 @@ export const PRDReview: React.FC<PRDReviewProps> = ({ documents, awaitingDecisio
             <span className="font-mono uppercase tracking-wider">Signed off by</span>
             {(current.acceptedBy ?? []).length === 0 && <span className="text-[#8E8E8E]">no one yet</span>}
             {(current.acceptedBy ?? []).map((name) => (
-              <span key={name} className="inline-flex items-center gap-1 rounded-md border border-[#E7E6DF] bg-[#F4F3EE] px-2 py-0.5 font-mono">
-                <Check className="h-3 w-3 text-emerald-700" />
+              <span key={name} className="inline-flex items-center gap-1 rounded-md border border-[#E6E6E6] bg-[#F5F5F5] px-2 py-0.5 font-mono">
+                <Check className="h-3 w-3 text-[#161616]" />
                 {name}
               </span>
             ))}
@@ -84,7 +84,7 @@ export const PRDReview: React.FC<PRDReviewProps> = ({ documents, awaitingDecisio
       )}
 
       {awaitingDecision && (
-        <div className="rounded-2xl border border-[#161616] bg-[#FCFCFB] p-4 shadow-lg">
+        <div className="rounded-2xl border border-[#161616] bg-[#FFFFFF] p-4 shadow-lg">
           {asking ? (
             <div className="flex flex-col gap-2">
               <label htmlFor="prd-feedback" className="text-xs font-semibold text-[#161616]">What should change?</label>
@@ -94,7 +94,7 @@ export const PRDReview: React.FC<PRDReviewProps> = ({ documents, awaitingDecisio
                 onChange={(event) => setFeedback(event.target.value)}
                 rows={3}
                 placeholder="For example: add offline support to the PRD, and use PostgreSQL instead of SQLite."
-                className="w-full rounded-lg border border-[#E7E6DF] bg-[#F4F3EE] p-2 text-xs text-[#161616] focus:border-[#161616] focus:outline-none"
+                className="w-full rounded-lg border border-[#E6E6E6] bg-[#F5F5F5] p-2 text-xs text-[#161616] focus:border-[#161616] focus:outline-none"
               />
               <div className="flex items-center justify-end gap-2">
                 <button type="button" onClick={() => setAsking(false)} className="rounded-lg px-3 py-1.5 text-xs text-[#5B5B5B] hover:text-[#161616]">Cancel</button>
@@ -106,7 +106,7 @@ export const PRDReview: React.FC<PRDReviewProps> = ({ documents, awaitingDecisio
                     setFeedback('');
                     setAsking(false);
                   }}
-                  className="rounded-lg bg-[#161616] px-4 py-1.5 text-xs font-medium text-[#FCFCFB] disabled:opacity-40"
+                  className="rounded-lg bg-[#161616] px-4 py-1.5 text-xs font-medium text-[#FFFFFF] disabled:opacity-40"
                 >
                   Send changes to the team
                 </button>
@@ -121,7 +121,7 @@ export const PRDReview: React.FC<PRDReviewProps> = ({ documents, awaitingDecisio
                 <button
                   type="button"
                   onClick={() => setAsking(true)}
-                  className="flex items-center gap-1.5 rounded-xl border border-[#E7E6DF] bg-white px-4 py-2 text-xs font-medium text-[#161616] hover:bg-[#F4F3EE]"
+                  className="flex items-center gap-1.5 rounded-xl border border-[#E6E6E6] bg-white px-4 py-2 text-xs font-medium text-[#161616] hover:bg-[#F5F5F5]"
                 >
                   <MessageSquareWarning className="h-3.5 w-3.5" />
                   Request changes
@@ -129,7 +129,7 @@ export const PRDReview: React.FC<PRDReviewProps> = ({ documents, awaitingDecisio
                 <button
                   type="button"
                   onClick={() => onAccept(documents[0]?.id ?? 'art-prd')}
-                  className="flex items-center gap-1.5 rounded-xl bg-[#161616] px-4 py-2 text-xs font-medium text-[#FCFCFB] shadow-md hover:bg-black"
+                  className="flex items-center gap-1.5 rounded-xl bg-[#161616] px-4 py-2 text-xs font-medium text-[#FFFFFF] shadow-md hover:bg-black"
                 >
                   <ShieldCheck className="h-4 w-4 text-[#E60000]" />
                   Accept all documents and start building

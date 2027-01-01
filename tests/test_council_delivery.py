@@ -19,7 +19,8 @@ from meetings.models import MeetingInput
 from tests.meetings.fakes import FakeLLM
 
 from devos.council_delivery import Delivery, Worker
-from devos.council_plan import CouncilController, Plan, requirement_details, schedule
+from devos.council_plan import CouncilController, Plan, Service, requirement_details, schedule
+from devos import council_ship
 from devos.delivery import git
 
 
@@ -45,6 +46,8 @@ class WorkerPermissionTests(unittest.TestCase):
         worker.delivery = Mock()
         worker.work = Path.cwd()
         worker.sid = "ses_worker"
+        worker.domain = "test"
+        worker.active = "task"
         worker.path = "/api/session/ses_worker"
         worker.granted = {}
         worker.update = Mock()
@@ -129,6 +132,45 @@ class DeliveryTests(unittest.TestCase):
         identity = self.controller.read(self.meeting)["plan"]["id"]
         return self.controller.authorize(self.meeting, identity)
 
+    def test_agent_runtime_and_ship_gate(self):
+        self.inp = self.inp.model_copy(update={"engine": "agent"})
+        state = self.meet()
+        self.assertEqual(state["engine"], "agent")
+        with self.assertRaisesRegex(ValueError, "Approve all"):
+            self.controller.start_agent(self.meeting)
+        for name, version in state["versions"].items():
+            self.controller.approve(self.meeting, name, version)
+        with self.assertRaisesRegex(ValueError, "Agent Runtime"):
+            asyncio.run(self.controller.propose(self.meeting, self.llm, "", 0))
+        self.controller.start_agent(self.meeting)
+        commit = git(self.repo, "rev-parse", "HEAD")
+        branch = git(self.repo, "branch", "--show-current")
+        self.controller.finish_agent(self.meeting, self.repo, branch, True)
+        with self.assertRaisesRegex(ValueError, "Approve this commit"):
+            council_ship.publish(self.controller, self.meeting, commit, "https://example.org/project", "main")
+        next_run = council_ship.followup(self.controller, self.meeting, commit, "Improve search")
+        self.assertEqual(next_run["engine"], "agent")
+        self.assertEqual(git(next_run["repo"], "rev-parse", "HEAD"), commit)
+        self.assertIn("Improve search", next_run["brief"])
+        council_ship.accept(self.controller, self.meeting, commit)
+        accepted = self.controller.read(self.meeting)["acceptance"]
+        target = self.repo.parent / "target"
+        target.mkdir()
+        git(target, "init", "--bare")
+        with patch("devos.council_ship.destination", return_value=str(target)):
+            council_ship.publish(self.controller, self.meeting, commit, "https://example.org/project", accepted["branch"])
+        self.assertEqual(git(target, "rev-parse", "refs/heads/" + accepted["branch"]), commit)
+
+    def test_project_folder_initialization(self):
+        folder = self.repo.parent / "new-project"
+        folder.mkdir()
+        (folder / "readme.txt").write_text("Project", encoding="utf8")
+        self.controller.prepare_project(str(folder))
+        self.assertEqual(git(folder, "show", "HEAD:readme.txt"), "Project")
+        initial = git(folder, "rev-parse", "HEAD")
+        self.controller.prepare_project(str(folder))
+        self.assertEqual(git(folder, "rev-parse", "HEAD"), initial)
+
     def test_checkpoint_and_version_gate(self):
         self.llm.fail_once.add("spec_technical")
         with self.assertRaisesRegex(Exception, "spec_technical"):
@@ -186,7 +228,14 @@ class DeliveryTests(unittest.TestCase):
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             port = sock.getsockname()[1]
-        state = self.prepare(proposal(port))
+        plan = proposal(port)
+        if interrupt:
+            with socket.socket() as other:
+                other.bind(("127.0.0.1", 0))
+                service_port = other.getsockname()[1]
+            plan.services = [Service(name="Backend", port=service_port,
+                                     command=[sys.executable, "-m", "http.server", str(service_port), "--bind", "127.0.0.1"])]
+        state = self.prepare(plan)
         identity = state["plan"]["id"]
         if not self.inp.repo_path:
             self.assertIsNone(state["plan"]["base"])
@@ -208,9 +257,15 @@ class DeliveryTests(unittest.TestCase):
                     sessions.append(session)
                     return {"data": session}
                 if path.endswith("/prompt"):
-                    messages.append({"id": str(len(messages)), "type": "assistant", "content": []})
+                    messages.append({"id": str(len(messages)), "type": "assistant", "content": [],
+                                     "model": session["model"], "tokens": {"input": 8, "output": 2,
+                                     "cache": {"read": 4}, "reasoning": 1}, "cost": 0.01})
                 if path.endswith("/prompt") and "assignment" in payload["text"]:
-                    assignment = json.loads(payload["text"].split("\n", 1)[1])["assignment"]
+                    context = json.loads(payload["text"].split("\n", 1)[1])
+                    self.assertNotIn("approved", context)
+                    for file in context["documents"]:
+                        self.assertEqual((work / file).read_bytes(), (self.meeting / Path(file).name).read_bytes())
+                    assignment = context["assignment"]
                     task = assignment["task"]
                     stored = json.loads((work.parent / (task["id"] + ".json")).read_text("utf8"))
                     self.assertEqual(stored, assignment)
@@ -266,6 +321,27 @@ class DeliveryTests(unittest.TestCase):
                     self.assertEqual(response.read(), b"client")
                 self.assertEqual(git(delivery.source, "rev-parse", "HEAD"), delivery.base)
                 self.assertEqual(result["base"], delivery.base)
+                self.assertEqual(len(result["links"]), 2 if interrupt else 1)
+                self.assertFalse(any(rule["action"] == "edit" for rule in sessions[-1]["permissions"]))
             finally:
                 delivery.failed.set()
                 delivery.thread.join(10)
+            self.assertEqual(self.controller.read(self.meeting)["execution"]["status"], "verified")
+            if interrupt:
+                retry = Delivery(self.controller, self.meeting,
+                                 self.controller.authorize(self.meeting, identity, recover=True))
+                with patch("devos.council_delivery.run_services", side_effect=OSError("Port busy")):
+                    retry.run()
+                failed = self.controller.read(self.meeting)["execution"]
+                self.assertEqual(failed["verified"], result["verified"])
+                self.assertEqual(failed["status"], "verified")
+                self.assertEqual(failed["previewError"], "Port busy")
+                restored = Delivery(self.controller, self.meeting,
+                                    self.controller.authorize(self.meeting, identity, recover=True))
+                restored.thread.start()
+                try:
+                    self.assertEqual(wait("preview")["verified"], result["verified"])
+                    self.assertEqual(len(sessions), 5)
+                finally:
+                    restored.failed.set()
+                    restored.thread.join(10)

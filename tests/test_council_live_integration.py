@@ -13,6 +13,18 @@ from meetings.config import Settings
 
 
 class CouncilLiveTests(unittest.IsolatedAsyncioTestCase):
+    def test_model_check_reports_provider_errors(self):
+        from devos.opencode_planner import LUNA, planning_failure
+        for kind, detail, expected in [
+            ("provider.auth", "", "authentication failed"),
+            ("provider.free-limit", "rate limit", "free usage limit"),
+            ("provider.quota", "prepayment credits are depleted", "prepaid credits"),
+            ("provider.error", "HTTP 429", "quota"),
+        ]:
+            with self.subTest(kind=kind):
+                response = planning_failure(LUNA, [{"error": {"type": kind, "message": detail}}])
+                self.assertIn(expected, response)
+
     async def test_no_design_votes_cannot_mean_approval(self):
         from meetings.design_review import run_design_review
         from meetings.storage import MeetingStore

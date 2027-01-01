@@ -1,6 +1,7 @@
+import { useCouncilPlan } from '../../../state/CouncilPlan';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { LayoutDashboard, Network, MessageSquare, FileText, Activity, Brain, ListChecks } from 'lucide-react';
+import { LayoutDashboard, Network, MessageSquare, FileText, Activity, Brain, ListChecks, Rocket } from 'lucide-react';
 import { useScrum } from '../context/ScrumContext';
 import { TabType } from '../types';
 
@@ -17,20 +18,24 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'canvas', label: 'Canvas — Agent Delegation Graph', icon: Network },
   { id: 'meet', label: 'Meet — Live Transcript & Debate', icon: MessageSquare, badge: 'LIVE' },
   { id: 'artifacts', label: 'Artifacts — PRD & Architecture Diffs', icon: FileText },
+  { id: 'ship', label: 'Ship — Preview and feedback', icon: Rocket },
   { id: 'timeline', label: 'Timeline — Sprints & Standups', icon: Activity },
   { id: 'memory', label: 'Memory — Project & Agent Knowledge', icon: Brain },
 ];
 
 export const TabRail: React.FC = () => {
   const { activeTab, setActiveTab, memoryApi } = useScrum();
+  const state = useCouncilPlan()?.state;
   const council = import.meta.env.VITE_DEVOS === 'true';
   const [hoveredTab, setHoveredTab] = useState<string | null>(null);
 
   return (
-    <aside className="w-[64px] bg-[#FFFFFF] border-r border-[#E2E0D9] flex flex-col items-center py-4 shrink-0 z-20 select-none">
-      <div className="flex flex-col gap-2.5 w-full items-center max-[700px]:flex-row">
-        {NAV_ITEMS.filter(item => (council || item.id !== 'execution') && (item.id !== 'memory' || memoryApi) && (!council || !['memory', 'timeline'].includes(item.id))).map(item => {
+    <aside className="w-[64px] bg-[#FFFFFF] border-r border-[#E2E2E2] flex flex-col items-center py-4 shrink-0 z-20 select-none">
+      <div className="flex flex-col gap-2.5 w-full items-center max-[1100px]:flex-row">
+        {NAV_ITEMS.filter(item => (item.id !== 'ship' || !!(state?.execution?.verified || state?.agentRun?.verified)) && (council || item.id !== 'execution') && (item.id !== 'memory' || memoryApi) && (!council || item.id !== 'timeline' || state?.engine === 'agent') && (!council || item.id !== 'memory' || state?.engine === 'agent')).map(item => {
           const Icon = item.icon;
+          const label = item.id === 'execution' && state?.engine === 'agent' ? 'Agent Runtime'
+            : item.id === 'canvas' && state?.plan ? 'Task dependencies' : item.label;
           const isActive = activeTab === item.id;
           const isHovered = hoveredTab === item.id;
 
@@ -38,7 +43,8 @@ export const TabRail: React.FC = () => {
             <div key={item.id} className="relative group w-full flex justify-center">
               <button
                 onClick={() => {
-                  if (council && item.id === 'execution') window.location.hash = 'execution';
+                  if (council && item.id === 'ship') window.location.hash = 'ship';
+                  else if (council && item.id === 'execution') window.location.hash = 'execution';
                   else if (council && item.id === 'artifacts') window.location.hash = 'documents';
                   else if (council && item.id === 'overview') window.location.hash = 'overview';
                   setActiveTab(item.id);
@@ -48,10 +54,10 @@ export const TabRail: React.FC = () => {
                 onMouseLeave={() => setHoveredTab(null)}
                 className={`relative w-[44px] h-[44px] rounded-[8px] flex items-center justify-center transition-all cursor-pointer ${
                   isActive
-                    ? 'bg-[#F4F3EE] text-[#161616]'
-                    : 'text-[#5B5B5B] hover:text-[#161616] hover:bg-[#F4F3EE]/60'
+                    ? 'bg-[#F5F5F5] text-[#161616]'
+                    : 'text-[#5B5B5B] hover:text-[#161616] hover:bg-[#F5F5F5]/60'
                 }`}
-                aria-label={item.label}
+                aria-label={label}
               >
                 {/* 3px Active Indicator Bar on Left Edge */}
                 {isActive && (
@@ -78,9 +84,9 @@ export const TabRail: React.FC = () => {
                     animate={{ opacity: 1, x: 0, scale: 1 }}
                     exit={{ opacity: 0, x: 6, scale: 0.96 }}
                     transition={{ duration: 0.15, ease: [0.16, 1, 0.3, 1] }}
-                    className="max-[700px]:hidden absolute left-[68px] top-1/2 -translate-y-1/2 z-50 px-3 py-1.5 bg-[#161616] text-[#FFFFFF] text-[11.5px] font-medium tracking-tight rounded-[6px] shadow-lg whitespace-nowrap pointer-events-none flex items-center gap-2"
+                    className="max-[1100px]:hidden absolute left-[68px] top-1/2 -translate-y-1/2 z-50 px-3 py-1.5 bg-[#161616] text-[#FFFFFF] text-[11.5px] font-medium tracking-tight rounded-[6px] shadow-lg whitespace-nowrap pointer-events-none flex items-center gap-2"
                   >
-                    <span>{item.label}</span>
+                    <span>{label}</span>
                     {item.badge && (
                       <span className="text-[9px] font-bold text-[#E60000] uppercase bg-[#E60000]/20 px-1 py-0.2 rounded-[2px]">
                         {item.badge}
@@ -95,9 +101,9 @@ export const TabRail: React.FC = () => {
       </div>
 
       {/* Subtle bottom indicator */}
-      <div className="mt-auto flex flex-col items-center gap-2 max-[700px]:hidden">
-        <div className="w-1.5 h-1.5 rounded-full bg-[#0F8A4B]" title="Subsystem Consensus Healthy" />
-        <span className="text-[9px] mono text-[#C9C6BC]">v2.4</span>
+      <div className="mt-auto flex flex-col items-center gap-2 max-[1100px]:hidden">
+        <div className="w-1.5 h-1.5 rounded-full bg-[#161616]" title="Subsystem Consensus Healthy" />
+        <span className="text-[9px] mono text-[#C8C8C8]">v2.4</span>
       </div>
     </aside>
   );

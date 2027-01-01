@@ -1,6 +1,6 @@
 # DEVOS
 
-DEVOS runs an Engineering Council meeting, records approvals for the PRD, technical approach and design, and uses OpenCode to propose and execute a domain-based plan. The React interface runs locally on Windows.
+DEVOS runs an Engineering Council meeting and records approvals for the PRD, technical approach and design. Council's API planner prepares the execution plan. OpenCode workers or Agent Runtime implement it. The React interface runs locally on Windows.
 
 ## First run
 
@@ -13,6 +13,7 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt -r requirements-council.txt
 Push-Location engineering-council-main\frontend\agentic-scrum-control-plane
 npm.cmd ci
+if (-not (Test-Path .env.live)) { Copy-Item .env.live.example .env.live }
 npm.cmd run build -- --mode live
 Pop-Location
 ```

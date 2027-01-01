@@ -11,7 +11,7 @@ const WIDTH = 900;
 const HEIGHT = 640;
 
 export const KIND_COLOR: Record<string, string> = {
-  file: '#6B7280', task: '#161616', feature: '#0057B8', decision: '#E60000', convention: '#0F8A4B', api: '#B27000', pitfall: '#A30000',
+  file: '#666666', task: '#161616', feature: '#161616', decision: '#E60000', convention: '#161616', api: '#B60000', pitfall: '#A30000',
   'how-to': '#6D28D9', note: '#8E8E8E', insight: '#C2410C', agent: '#0891B2', preference: '#DB2777',
 };
 const colorOf = (kind: string) => KIND_COLOR[kind] ?? '#8E8E8E';
@@ -30,7 +30,7 @@ function SignalChips({ signals }: { signals: MemorySignals }) {
   return (
     <div className="mt-1 flex flex-wrap gap-1">
       {chips.map((chip) => (
-        <span key={chip} className="rounded-[3px] border border-[#E2E0D9] bg-[#F4F3EE] px-1.5 py-0.5 text-[9.5px] font-mono text-[#5B5B5B]">{chip}</span>
+        <span key={chip} className="rounded-[3px] border border-[#E2E2E2] bg-[#F5F5F5] px-1.5 py-0.5 text-[9.5px] font-mono text-[#5B5B5B]">{chip}</span>
       ))}
     </div>
   );
@@ -140,7 +140,7 @@ export const MemoryTab: React.FC = () => {
 
   if (!memoryApi) {
     return (
-      <div className="flex flex-1 items-center justify-center bg-[#FCFCFB] p-10 text-center text-[13px] text-[#5B5B5B]">
+      <div className="flex flex-1 items-center justify-center bg-[#FFFFFF] p-10 text-center text-[13px] text-[#5B5B5B]">
         The team's memory belongs to a real run. Connect the gateway (<code className="mx-1 font-mono">npm run dev:live</code>) to see it here.
       </div>
     );
@@ -150,9 +150,9 @@ export const MemoryTab: React.FC = () => {
   const countFor = (name: string) => (name === 'project' ? data.overview.project?.nodes : data.overview.agents?.[name]?.nodes) ?? 0;
 
   return (
-    <div className="flex h-full flex-1 flex-col overflow-hidden bg-[#FCFCFB] select-none">
+    <div className="flex h-full flex-1 flex-col overflow-hidden bg-[#FFFFFF] select-none">
       {/* scope, search, filters */}
-      <div className="flex shrink-0 flex-col gap-2 border-b border-[#E2E0D9] bg-[#FFFFFF] px-5 py-3">
+      <div className="flex shrink-0 flex-col gap-2 border-b border-[#E2E2E2] bg-[#FFFFFF] px-5 py-3">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <Brain className="h-4 w-4 text-[#161616]" />
@@ -164,14 +164,14 @@ export const MemoryTab: React.FC = () => {
                   role="tab"
                   aria-selected={scope === name}
                   onClick={() => setScope(name)}
-                  className={`rounded-[8px] border px-2.5 py-1 text-[11.5px] font-semibold transition-colors ${scope === name ? 'border-[#161616] bg-[#161616] text-[#FFFFFF]' : 'border-[#E2E0D9] bg-[#F4F3EE] text-[#5B5B5B] hover:text-[#161616]'}`}
+                  className={`rounded-[8px] border px-2.5 py-1 text-[11.5px] font-semibold transition-colors ${scope === name ? 'border-[#161616] bg-[#161616] text-[#FFFFFF]' : 'border-[#E2E2E2] bg-[#F5F5F5] text-[#5B5B5B] hover:text-[#161616]'}`}
                 >
                   {name === 'project' ? 'Project (shared)' : `${name} (own)`} <span className="ml-1 font-mono text-[10px] opacity-70">{countFor(name)}</span>
                 </button>
               ))}
             </div>
           </div>
-          <div className="flex items-center gap-1 rounded-[8px] border border-[#E2E0D9] bg-[#F4F3EE] p-0.5">
+          <div className="flex items-center gap-1 rounded-[8px] border border-[#E2E2E2] bg-[#F5F5F5] p-0.5">
             <button aria-label="Graph view" onClick={() => setView('graph')} className={`rounded-[6px] p-1.5 ${view === 'graph' ? 'bg-[#FFFFFF] shadow-xs' : ''}`}><Network className="h-3.5 w-3.5" /></button>
             <button aria-label="List view" onClick={() => setView('list')} className={`rounded-[6px] p-1.5 ${view === 'list' ? 'bg-[#FFFFFF] shadow-xs' : ''}`}><List className="h-3.5 w-3.5" /></button>
           </div>
@@ -184,7 +184,7 @@ export const MemoryTab: React.FC = () => {
               value={query}
               onChange={(e) => { setQuery(e.target.value); if (!e.target.value) setHits(null); }}
               placeholder="Ask the memory: how do we handle time in tests? who touched the router? why did we decide that?"
-              className="w-full rounded-[8px] border border-[#E2E0D9] bg-[#F4F3EE] py-1.5 pl-8 pr-3 text-[12px] text-[#161616] outline-none focus:border-[#161616]"
+              className="w-full rounded-[8px] border border-[#E2E2E2] bg-[#F5F5F5] py-1.5 pl-8 pr-3 text-[12px] text-[#161616] outline-none focus:border-[#161616]"
             />
           </div>
           <label className="flex items-center gap-1.5 text-[11px] text-[#5B5B5B]" title="Rewrites the question, imagines an answer, and has a model rerank the results (slower, finds more)">
@@ -193,7 +193,7 @@ export const MemoryTab: React.FC = () => {
           <button type="submit" className="rounded-[8px] bg-[#161616] px-3 py-1.5 text-[11.5px] font-semibold text-[#FFFFFF] disabled:opacity-50" disabled={searching || !query.trim()}>
             {searching ? 'Searching...' : 'Search'}
           </button>
-          {hits !== null && <button type="button" aria-label="Clear search" onClick={() => { setHits(null); setQuery(''); }} className="rounded-[6px] p-1.5 text-[#5B5B5B] hover:bg-[#F4F3EE]"><X className="h-3.5 w-3.5" /></button>}
+          {hits !== null && <button type="button" aria-label="Clear search" onClick={() => { setHits(null); setQuery(''); }} className="rounded-[6px] p-1.5 text-[#5B5B5B] hover:bg-[#F5F5F5]"><X className="h-3.5 w-3.5" /></button>}
         </form>
         <div className="flex flex-wrap items-center gap-1.5 text-[10.5px]">
           {kinds.map(([kind, count]) => (
@@ -201,13 +201,13 @@ export const MemoryTab: React.FC = () => {
               key={kind}
               aria-pressed={!hidden.has(kind)}
               onClick={() => setHidden((prev) => { const next = new Set(prev); if (next.has(kind)) next.delete(kind); else next.add(kind); return next; })}
-              className={`flex items-center gap-1.5 rounded-full border px-2 py-0.5 ${hidden.has(kind) ? 'border-[#E2E0D9] opacity-40' : 'border-[#C9C6BC]'}`}
+              className={`flex items-center gap-1.5 rounded-full border px-2 py-0.5 ${hidden.has(kind) ? 'border-[#E2E2E2] opacity-40' : 'border-[#C8C8C8]'}`}
             >
               <span className="h-2 w-2 rounded-full" style={{ background: colorOf(kind) }} />{kind}<span className="font-mono text-[#8E8E8E]">{count}</span>
             </button>
           ))}
           {crowded && (
-            <button aria-pressed={allFiles} onClick={() => setAllFiles((v) => !v)} className="ml-1 rounded-full border border-dashed border-[#C9C6BC] px-2 py-0.5 text-[#5B5B5B] hover:text-[#161616]">
+            <button aria-pressed={allFiles} onClick={() => setAllFiles((v) => !v)} className="ml-1 rounded-full border border-dashed border-[#C8C8C8] px-2 py-0.5 text-[#5B5B5B] hover:text-[#161616]">
               {allFiles ? 'Only files linked to knowledge' : `Show every file (${data.nodes.filter((n) => n.kind === 'file').length})`}
             </button>
           )}
@@ -217,7 +217,7 @@ export const MemoryTab: React.FC = () => {
 
       <div className="flex min-h-0 flex-1">
         {/* the graph or the list */}
-        <div className="relative min-w-0 flex-1 overflow-hidden bg-[#FCFCFB]">
+        <div className="relative min-w-0 flex-1 overflow-hidden bg-[#FFFFFF]">
           {!data.available ? (
             <div className="flex h-full items-center justify-center p-10 text-center text-[13px] text-[#5B5B5B]">The team's memory appears as soon as the build starts: what it builds, decides and learns.</div>
           ) : data.nodes.length === 0 ? (
@@ -267,7 +267,7 @@ export const MemoryTab: React.FC = () => {
                           x={p.x < 170 ? r + 5 : p.x > WIDTH - 170 ? -(r + 5) : 0}
                           y={p.x < 170 || p.x > WIDTH - 170 ? 3 : r + 11}
                           textAnchor={p.x < 170 ? 'start' : p.x > WIDTH - 170 ? 'end' : 'middle'}
-                          fontSize="10" fill="#161616" stroke="#FCFCFB" strokeWidth="3" paintOrder="stroke"
+                          fontSize="10" fill="#161616" stroke="#FFFFFF" strokeWidth="3" paintOrder="stroke"
                         >
                           {n.name.length > 34 ? `${n.name.slice(0, 33)}…` : n.name}
                         </text>
@@ -280,10 +280,10 @@ export const MemoryTab: React.FC = () => {
           ) : (
             <div className="h-full overflow-y-auto p-4">
               <table className="w-full text-left text-[12px]">
-                <thead><tr className="border-b border-[#E2E0D9] text-[10.5px] uppercase tracking-wider text-[#5B5B5B]"><th className="py-1.5">Memory</th><th>Kind</th><th>Importance</th><th>Owner</th><th>Updated</th></tr></thead>
+                <thead><tr className="border-b border-[#E2E2E2] text-[10.5px] uppercase tracking-wider text-[#5B5B5B]"><th className="py-1.5">Memory</th><th>Kind</th><th>Importance</th><th>Owner</th><th>Updated</th></tr></thead>
                 <tbody>
                   {[...visibleNodes].sort((a, b) => b.updated - a.updated).map((n) => (
-                    <tr key={n.id} onClick={() => setSelectedId(n.id)} className={`cursor-pointer border-b border-[#EDECE7] hover:bg-[#F4F3EE] ${n.id === selectedId ? 'bg-[#F4F3EE]' : ''}`}>
+                    <tr key={n.id} onClick={() => setSelectedId(n.id)} className={`cursor-pointer border-b border-[#EDEDED] hover:bg-[#F5F5F5] ${n.id === selectedId ? 'bg-[#F5F5F5]' : ''}`}>
                       <td className="py-1.5 pr-3 font-medium text-[#161616]">{n.name}</td>
                       <td><span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: colorOf(n.kind) }} />{n.kind}</span></td>
                       <td className="font-mono">{n.importance}</td><td>{n.owner ?? 'system'}</td><td className="font-mono text-[#5B5B5B]">{when(n.updated)}</td>
@@ -296,13 +296,13 @@ export const MemoryTab: React.FC = () => {
         </div>
 
         {/* what is selected, what a search found, or an overview */}
-        <aside className="w-[340px] shrink-0 overflow-y-auto border-l border-[#E2E0D9] bg-[#FFFFFF] p-4" aria-label="Memory details">
+        <aside className="w-[340px] shrink-0 overflow-y-auto border-l border-[#E2E2E2] bg-[#FFFFFF] p-4" aria-label="Memory details">
           {hits !== null ? (
             <div>
               <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#5B5B5B]">{hits.length} result{hits.length === 1 ? '' : 's'}</div>
               {hits.length === 0 && <p className="text-[12px] text-[#5B5B5B]">Nothing in this memory matches that yet.</p>}
               {hits.map((h) => (
-                <button key={h.id} onClick={() => setSelectedId(h.id)} className="mb-2 block w-full rounded-[10px] border border-[#E2E0D9] bg-[#FCFCFB] p-2.5 text-left hover:border-[#161616]">
+                <button key={h.id} onClick={() => setSelectedId(h.id)} className="mb-2 block w-full rounded-[10px] border border-[#E2E2E2] bg-[#FFFFFF] p-2.5 text-left hover:border-[#161616]">
                   <div className="flex items-center justify-between gap-2"><span className="text-[12px] font-semibold text-[#161616]">{h.name}</span><span className="font-mono text-[10px] text-[#5B5B5B]">{h.score.toFixed(2)}</span></div>
                   <div className="mt-0.5 flex items-center gap-1.5 text-[10.5px] text-[#5B5B5B]"><span className="h-2 w-2 rounded-full" style={{ background: colorOf(h.kind) }} />{h.kind}{h.owner ? ` · ${h.owner}` : ''}</div>
                   {h.text && <p className="mt-1 line-clamp-3 text-[11.5px] leading-relaxed text-[#161616]">{h.text}</p>}
@@ -317,9 +317,9 @@ export const MemoryTab: React.FC = () => {
                   <div className="flex items-center gap-1.5 text-[10.5px] uppercase tracking-wider text-[#5B5B5B]"><span className="h-2.5 w-2.5 rounded-full" style={{ background: colorOf(selected.kind) }} />{selected.kind}</div>
                   <h3 className="mt-0.5 text-[15px] font-bold leading-snug text-[#161616]">{selected.name}</h3>
                 </div>
-                <button aria-label="Close details" onClick={() => setSelectedId(null)} className="rounded-[6px] p-1 text-[#8E8E8E] hover:bg-[#F4F3EE]"><X className="h-3.5 w-3.5" /></button>
+                <button aria-label="Close details" onClick={() => setSelectedId(null)} className="rounded-[6px] p-1 text-[#8E8E8E] hover:bg-[#F5F5F5]"><X className="h-3.5 w-3.5" /></button>
               </div>
-              {selected.validTo && <div className="mt-2 rounded-[6px] border border-[#B27000]/30 bg-[#FBF1DC] p-2 text-[11px] text-[#7A4D00]">No longer true since {when(selected.validTo)}{selected.supersededBy ? `; replaced by ${selected.supersededBy.split(':').slice(1).join(':')}` : ''}.</div>}
+              {selected.validTo && <div className="mt-2 rounded-[6px] border border-[#B60000]/30 bg-[#FFF0F0] p-2 text-[11px] text-[#9B0000]">No longer true since {when(selected.validTo)}{selected.supersededBy ? `; replaced by ${selected.supersededBy.split(':').slice(1).join(':')}` : ''}.</div>}
               {selected.text && <p className="mt-2 whitespace-pre-wrap text-[12.5px] leading-relaxed text-[#161616] select-text">{selected.text}</p>}
               <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px]">
                 <dt className="text-[#5B5B5B]">Importance</dt><dd className="font-mono">{selected.importance} / 10</dd>
@@ -327,12 +327,12 @@ export const MemoryTab: React.FC = () => {
                 <dt className="text-[#5B5B5B]">Written by</dt><dd>{selected.owner ?? 'noticed by the system'}</dd>
                 <dt className="text-[#5B5B5B]">Last updated</dt><dd className="font-mono">{when(selected.updated)}</dd>
               </dl>
-              {selected.tags.length > 0 && <div className="mt-2 flex flex-wrap gap-1">{selected.tags.map((t) => <span key={t} className="rounded-[3px] bg-[#F4F3EE] px-1.5 py-0.5 text-[10px] font-mono text-[#5B5B5B]">{t}</span>)}</div>}
+              {selected.tags.length > 0 && <div className="mt-2 flex flex-wrap gap-1">{selected.tags.map((t) => <span key={t} className="rounded-[3px] bg-[#F5F5F5] px-1.5 py-0.5 text-[10px] font-mono text-[#5B5B5B]">{t}</span>)}</div>}
               <div className="mt-4 text-[11px] font-bold uppercase tracking-wider text-[#5B5B5B]">Connected to ({links.length})</div>
               <ul className="mt-1.5 space-y-1">
                 {links.map((l, i) => (
                   <li key={`${l.other.id}-${i}`}>
-                    <button onClick={() => setSelectedId(l.other.id)} className="flex w-full items-center gap-2 rounded-[6px] px-1.5 py-1 text-left text-[11.5px] hover:bg-[#F4F3EE]">
+                    <button onClick={() => setSelectedId(l.other.id)} className="flex w-full items-center gap-2 rounded-[6px] px-1.5 py-1 text-left text-[11.5px] hover:bg-[#F5F5F5]">
                       <span className="font-mono text-[10px] text-[#8E8E8E]">{l.outgoing ? '→' : '←'} {l.relation}</span>
                       <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: colorOf(l.other.kind) }} />
                       <span className="truncate text-[#161616]">{l.other.name}</span>
@@ -357,7 +357,7 @@ export const MemoryTab: React.FC = () => {
               <div className="mt-4 text-[11px] font-bold uppercase tracking-wider text-[#5B5B5B]">Latest</div>
               <ul className="mt-1.5 space-y-1">
                 {[...data.nodes].filter((n) => n.kind !== 'agent').sort((a, b) => b.updated - a.updated).slice(0, 8).map((n) => (
-                  <li key={n.id}><button onClick={() => setSelectedId(n.id)} className="flex w-full items-center gap-2 rounded-[6px] px-1.5 py-1 text-left text-[11.5px] hover:bg-[#F4F3EE]"><span className="h-2 w-2 shrink-0 rounded-full" style={{ background: colorOf(n.kind) }} /><span className="truncate">{n.name}</span></button></li>
+                  <li key={n.id}><button onClick={() => setSelectedId(n.id)} className="flex w-full items-center gap-2 rounded-[6px] px-1.5 py-1 text-left text-[11.5px] hover:bg-[#F5F5F5]"><span className="h-2 w-2 shrink-0 rounded-full" style={{ background: colorOf(n.kind) }} /><span className="truncate">{n.name}</span></button></li>
                 ))}
               </ul>
             </div>

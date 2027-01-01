@@ -332,7 +332,7 @@ async def _run(
     spec = store.load("specification.json", Spec)
     if spec is None:
         spec, notes = await synthesis.build_spec(
-            llm, ctx, inp.project_name, dset.decisions, qledger.answers, list(store.state.warnings), store=store
+            llm, ctx, inp.project_name, dset.decisions, qledger.answers, list(store.state.warnings), store=store, parallel=settings.parallel_technical_spec
         )
         for n in notes:
             store.warn(n)

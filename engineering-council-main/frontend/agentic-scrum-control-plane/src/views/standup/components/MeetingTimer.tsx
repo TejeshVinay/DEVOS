@@ -13,7 +13,7 @@ export function MeetingTimer({ elapsed, remaining, paused, over, overtime }: { e
           <span data-testid="remaining" className={overtime ? 'text-[#E60000]' : ''}>{formatClock(remaining)}</span>
         </span>
       )}
-      {paused && !over && <span className="rounded-full border border-[#B8860B]/50 bg-[#FFF7E0] px-2 py-0.5 font-sans text-[10.5px] font-semibold text-[#6B4E00]">Paused</span>}
+      {paused && !over && <span className="rounded-full border border-[#B60000]/50 bg-[#FFF0F0] px-2 py-0.5 font-sans text-[10.5px] font-semibold text-[#990000]">Paused</span>}
     </div>
   );
 }

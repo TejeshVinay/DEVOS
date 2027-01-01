@@ -19,12 +19,14 @@ import type { WorkspaceSnapshot } from '../../domain/types';
 import type { CommandResult, WorkspaceCommand } from '../../domain/commands';
 
 const MainLayout: React.FC = () => {
-  const { activeTab, setActiveTab } = useScrum();
+  const { activeTab, setActiveTab, mobilePanel, setMobilePanel } = useScrum();
   const council = import.meta.env.VITE_DEVOS === 'true';
-  const workspace = council && (activeTab === 'execution' || activeTab === 'artifacts');
+  const workspace = council && (activeTab === 'execution' || activeTab === 'artifacts' || activeTab === 'ship');
   React.useEffect(() => {
     if (!council) return;
     const navigate = () => {
+      if (window.location.hash === '#ship') setActiveTab('ship');
+      if (window.location.hash === '#canvas') setActiveTab('canvas');
       if (window.location.hash === '#documents') setActiveTab('artifacts');
       if (['#execution', '#opencode'].includes(window.location.hash)) setActiveTab('execution');
       if (['#overview', '#control-plane'].includes(window.location.hash)) setActiveTab('overview');
@@ -35,23 +37,28 @@ const MainLayout: React.FC = () => {
   }, [council, setActiveTab]);
 
   return (
-    <div className="flex flex-col h-screen w-screen bg-[#FCFCFB] text-[#161616] overflow-hidden select-none">
+    <div className="flex flex-col h-screen w-screen bg-[#FFFFFF] text-[#161616] overflow-hidden select-none">
       {/* 1. Persistent Top Bar (72px) */}
       <TopBar />
 
       {/* 2. Middle Surface: [ TabRail (64px) | LeftRail (232px) | Center Stage | RightInspector (320px) ] */}
-      <div className="flex flex-1 overflow-hidden relative max-[700px]:flex-col">
+      <div className="flex flex-1 overflow-hidden relative max-[1100px]:flex-col">
         {/* Tab Rail (64px) */}
         <TabRail />
 
         {/* Left Agent Roster Rail (232px) */}
+        {council && <div className="flex gap-2 border-b border-[#E2E2E2] px-3 py-2 min-[1101px]:hidden">
+          <button className="text-sm font-medium" onClick={() => setMobilePanel('roster')}>Roster</button>
+          <button className="text-sm font-medium" onClick={() => setMobilePanel('inspector')}>Inspector</button>
+        </div>}
+        {mobilePanel && <button className="absolute inset-0 z-30 bg-black/20 min-[1101px]:hidden" aria-label="Close panel" onClick={() => setMobilePanel(null)} />}
         <LeftRail />
 
         {/* Center Stage: Swappable Tab Views with Morph & Ease */}
-        <main className="flex-1 min-w-0 flex flex-col overflow-hidden relative bg-[#FCFCFB]">
+        <main className="flex-1 min-w-0 flex flex-col overflow-hidden relative bg-[#FFFFFF]">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
-              key={workspace ? 'council' : activeTab}
+              key={activeTab}
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
@@ -59,7 +66,7 @@ const MainLayout: React.FC = () => {
               className="flex-1 flex flex-col overflow-hidden"
             >
               {workspace && <div className="min-h-0 flex-1 overflow-y-auto select-text">
-                <CouncilWorkspace documents={activeTab === 'artifacts'} />
+                <CouncilWorkspace documents={activeTab === 'artifacts'} stage={activeTab === 'ship' ? 'ship' : undefined} />
               </div>}
               {activeTab === 'overview' && <OverviewTab />}
               {activeTab === 'canvas' && <CanvasTab />}
@@ -72,7 +79,7 @@ const MainLayout: React.FC = () => {
         </main>
 
         {/* Right Inspector Panel (320px) */}
-        {!workspace && activeTab !== 'memory' && <RightInspector />}
+        {activeTab !== 'memory' && <RightInspector />}
       </div>
 
       {/* 3. Persistent Bottom Strip (40px) */}

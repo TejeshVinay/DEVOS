@@ -74,7 +74,7 @@ def server(work):
             req = Request(url + path, data=json.dumps(payload).encode() if payload is not None else None,
                           headers={"Authorization":"Basic " + token, "Content-Type":"application/json"})
             return build_opener(ProxyHandler({}), NoRedirect()).open(req,timeout=timeout)
-        def api(path, payload=None, timeout=8):
+        def api(path, payload=None, timeout=30):
             with request(path, payload, timeout) as response:
                 raw = response.read()
                 return json.loads(raw) if raw else None

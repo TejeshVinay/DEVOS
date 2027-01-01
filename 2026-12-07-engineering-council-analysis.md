@@ -1,6 +1,6 @@
 # Engineering Council — Exhaustive Codebase Analysis
 
-**Repository:** `C:\Users\tejes\OneDrive\Desktop\vinay\DEVOS\engineering-council-main`
+**Repository:** `.\engineering-council-main`
 **Analysis date:** 2026-12-07
 **Scope:** Python backend, React/TypeScript front end, tests, docs, build/run configuration
 **Mode:** Read-only, static source analysis (no test execution; see §13)
